@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 export type TextureMeshInput = THREE.Mesh | THREE.BufferGeometry;
-export function Webbing({mesh,material}: {mesh: TextureMeshInput | TextureMeshInput[];material:THREE.Material}) {
+export function Webbing({
+  mesh,
+  material,
+}: {
+  mesh: TextureMeshInput | TextureMeshInput[];
+  material: THREE.Material;
+}) {
   const meshList = Array.isArray(mesh) ? mesh : [mesh];
 
   return (
@@ -22,5 +28,4 @@ export function Webbing({mesh,material}: {mesh: TextureMeshInput | TextureMeshIn
       )}
     </>
   );
-};
-
+}

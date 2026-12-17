@@ -1,0 +1,289 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { Group, Mesh, PlaneGeometry, Texture } from 'three';
+import {
+  planTexture,
+  computeUV,
+  endUserScale,
+  resolveCollarStripPlacement,
+  EndUserSizes,
+} from '@hygp/texture-engine';
+import {
+  create3x3GridSVG,
+  buildCroppedSVG,
+  buildAdjustedCollarStripSVG,
+} from '@hygp/texture-engine/browser';
+import { generateArtworkSet } from '@hygp/buckle-svg/browser';
+import { generateEngravingSvg } from '@hygp/buckle-svg';
+import { AssetCache } from '@hygp/asset-cache';
+import { bindCollar } from '@hygp/viewer-react/collar';
+import { captureFrame } from '@hygp/viewer-react';
+
+const require = createRequire(import.meta.url);
+const { window } = new JSDOM('');
+globalThis.DOMParser = window.DOMParser;
+
+test('standalone imports and client directive', () => {
+  assert.match(
+    readFileSync('packages/viewer-react/dist/index.js', 'utf8'),
+    /^'use client'/,
+  );
+  for (const name of [
+    'texture-engine',
+    'asset-cache',
+    'buckle-svg',
+    'viewer-react',
+  ]) {
+    const dir = 'packages/' + name + '/dist/';
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+      for (const [, dep] of readFileSync(dir + file, 'utf8').matchAll(
+        /from ["']([^"']+)["']/g,
+      )) {
+        if (!dep.startsWith('.'))
+          assert.ok(
+            name === 'viewer-react' &&
+              /^(react|three|@react-three\/fiber)(\/|$)/.test(dep),
+            dep,
+          );
+      }
+    }
+  }
+});
+test('placement, size aliases and end-user scale', () => {
+  assert.deepEqual(
+    resolveCollarStripPlacement(
+      {
+        collar: [
+          { size: 'MN', scale: 0.7 },
+          { size: 'MW', scale: 0.9 },
+        ],
+      },
+      'Medium Wide',
+    ),
+    { scale: 0.9, translateX: 0, translateY: 0 },
+  );
+  assert.equal(
+    EndUserSizes.resolveClampedSizeEntry(
+      [{ size: 'XS', scale: 4 }],
+      'Extra Small',
+    ).scale,
+    2,
+  );
+  assert.equal(endUserScale(1), 1.005);
+  assert.equal(endUserScale(1, true), 1);
+  assert.deepEqual(computeUV({ width: 120, height: 60 }, 0.5, 3, -3, true), {
+    repeat: [0.5, 1],
+    offset: [0.5, -0.5],
+  });
+});
+test('tile, negative wrap, explicit strip and repeat', () => {
+  const input = {
+    width: 100,
+    height: 80,
+    placement: {
+      scale: 0.5,
+      translateX: 0.2,
+      translateY: -0.5,
+      heightRepeat: 2,
+    },
+    sourceKind: 'tile',
+    output: 'portal-cell',
+  };
+  assert.deepEqual(planTexture(input).crop, {
+    sw: 100,
+    sh: 80,
+    sx: 110,
+    sy: 60,
+  });
+  input.sourceKind = 'auto-portal';
+  input.width = 200;
+  assert.equal(planTexture(input).crop.sx, 200);
+  input.placement.translateY = -2;
+  assert.equal(planTexture(input).kind, 'original');
+  assert.equal(planTexture({ ...input, width: 199 }).kind, 'draw');
+  assert.throws(() => planTexture({ ...input, height: 0 }));
+});
+test('immutable nine-cell crop and strip', () => {
+  const grid = create3x3GridSVG('data:image/png;base64,AA==', 100, 80);
+  assert.equal(grid.svgDoc.querySelectorAll('image').length, 9);
+  const crop = buildCroppedSVG(grid, 0.2, -0.5, 0.5, 2);
+  assert.match(crop.svg, /viewBox="110 60 100 80"/);
+  assert.equal(buildAdjustedCollarStripSVG(grid, 0, 0, 2).width, 800);
+  assert.equal(grid.svgDoc.documentElement.hasAttribute('viewBox'), false);
+});
+test('artwork dimensions, original origin and unsafe markup', () => {
+  const xml =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 2 30 12"><path d="M0 0"/></svg>';
+  const set = generateArtworkSet(xml);
+  for (const w of [15, 20, 25, 30]) {
+    const root = new DOMParser().parseFromString(
+      set[w],
+      'image/svg+xml',
+    ).documentElement;
+    assert.equal(root.getAttribute('height'), w * 0.4 + 'mm');
+    assert.equal(root.getAttribute('viewBox'), '-5 2 30 12');
+  }
+  for (const content of [
+    '<script/>',
+    '<use href="#a"/>',
+    '<path onload="x"/>',
+    '<path fill="url(https://invalid)"/>',
+    '<foreignObject/>',
+  ])
+    assert.throws(() =>
+      generateArtworkSet(xml.replace('<path', content + '<path')),
+    );
+  assert.throws(() => generateArtworkSet('<!DOCTYPE svg>' + xml));
+});
+test('Lambda CommonJS and ESM, blank, cat and XML', () => {
+  const input = { line3: '<A&>', sizeName: 'SM', productType: 'CAT_COLLAR' };
+  const svg = generateEngravingSvg(input);
+  assert.equal(svg, require('@hygp/buckle-svg').generateEngravingSvg(input));
+  assert.match(svg, /2800 2200/);
+  assert.match(svg, /&lt;A&amp;&gt;/);
+  assert.equal(generateEngravingSvg({}), null);
+});
+test('cache coalesces 20 calls, isolates cancellation and defers disposal', async () => {
+  let loads = 0,
+    disposed = 0;
+  const cache = new AssetCache(
+    async () => ++loads,
+    () => disposed++,
+    () => 1,
+  );
+  const a = new AbortController();
+  const work = Array.from({ length: 20 }, (_, i) =>
+    cache.acquire({ url: 'x' }, i === 0 ? a.signal : undefined),
+  );
+  a.abort();
+  await assert.rejects(work[0]);
+  const leases = await Promise.all(work.slice(1));
+  assert.equal(loads, 1);
+  cache.clearCache();
+  assert.equal(disposed, 0);
+  const next = await cache.acquire({ url: 'x' });
+  assert.equal(next.value, 2);
+  for (const l of leases) {
+    l.release();
+    l.release();
+  }
+  assert.equal(disposed, 1);
+  next.release();
+  cache.dispose();
+  assert.equal(disposed, 2);
+  assert.equal(cache.stats().leases, 0);
+});
+test('retry, clear in flight and byte limit', async () => {
+  let n = 0;
+  const disposed = [];
+  const cache = new AssetCache(
+    async () => {
+      if (!n++) throw Error('first');
+      return n;
+    },
+    (v) => disposed.push(v),
+    () => 5,
+    1,
+  );
+  await assert.rejects(cache.acquire({ url: 'a' }));
+  const pending = cache.acquire({ url: 'a' });
+  cache.clearCache();
+  await assert.rejects(pending);
+  const l = await cache.acquire({ url: 'a' });
+  l.release();
+  assert.deepEqual(disposed, [2, 3]);
+});
+test('collar rejects missing or ambiguous geometry and binds hardware', () => {
+  const root = new Group();
+  const map = new Texture({ width: 10, height: 5 });
+  const bind = () => bindCollar(root, map, 'metal', '#abcdef', () => {});
+  assert.throws(bind);
+  for (const name of ['Web', 'Buckle', 'Plane']) {
+    const m = new Mesh(new PlaneGeometry());
+    m.name = name;
+    root.add(m);
+  }
+  bind();
+  assert.equal(root.children[0].material.map, map);
+  assert.equal(map.repeat.x, 0.5);
+  assert.equal(root.children[1].material.metalness, 1);
+  assert.equal(root.children[2].visible, false);
+  root.add(root.children[0].clone());
+  assert.throws(bind);
+});
+test('end-user centered WebP capture presets', async () => {
+  let rect;
+  const canvas = {
+    getContext: () => ({
+      fillRect() {},
+      drawImage(_, ...args) {
+        rect = args;
+      },
+    }),
+    toBlob(cb, type, q) {
+      assert.equal(q, 0.92);
+      cb(new Blob([], { type }));
+    },
+  };
+  globalThis.document = { createElement: () => canvas };
+  for (const [preset, size] of [
+    ['order', 512],
+    ['leash', 512],
+    ['download', 2000],
+  ]) {
+    assert.equal(
+      (await captureFrame({ width: 2, height: 1 }, preset)).type,
+      'image/webp',
+    );
+    assert.deepEqual(rect, [0, size / 4, size, size / 2]);
+    assert.equal(canvas.width, size);
+  }
+  delete globalThis.document;
+});
+
+test('strict renderer rejects fallback and unknown backends', async () => {
+  const { resolveBackend } = await import('@hygp/viewer-react/webgpu');
+  assert.equal(resolveBackend({ isWebGPUBackend: true }, true), 'webgpu');
+  assert.equal(resolveBackend({ isWebGLBackend: true }, false), 'webgl2');
+  assert.throws(() => resolveBackend({ isWebGLBackend: true }, true));
+  assert.throws(() => resolveBackend({}, false));
+});
+test('capture queue restores after failure and skips stale requests', async () => {
+  const { CaptureQueue } = await import('@hygp/viewer-react');
+  const queue = new CaptureQueue();
+  const events = [];
+  const controls = {
+    toJSON: () => 'snapshot',
+    fromJSON: (v) => events.push(v),
+    rotateTo: async () => {
+      throw Error('camera');
+    },
+  };
+  const opts = {
+    controls,
+    isCurrent: () => true,
+    preset: 'order',
+    setCapturing: (v) => events.push(v),
+  };
+  const first = queue.capture(opts);
+  const second = queue.capture({ ...opts, isCurrent: () => false });
+  await assert.rejects(first, /camera/);
+  assert.equal(await second, null);
+  assert.deepEqual(events, [true, 'snapshot', false]);
+});
+
+test('Designer embeds one source and nine references', () => {
+  const grid = create3x3GridSVG(
+    'data:image/png;base64,AA==',
+    100,
+    80,
+    '',
+    'references',
+  );
+  assert.equal(grid.svgDoc.querySelectorAll('use').length, 9);
+  assert.equal(grid.svgDoc.querySelectorAll('image').length, 1);
+  assert.equal(buildCroppedSVG(grid, 0.2, -0.5, 0.5, 2).height, 80);
+});

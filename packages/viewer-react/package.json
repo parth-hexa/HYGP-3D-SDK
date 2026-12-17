@@ -1,6 +1,6 @@
 {
   "name": "@hygp/viewer-react",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "files": [
@@ -18,6 +18,10 @@
     "./collar": {
       "types": "./dist/collar.d.ts",
       "import": "./dist/collar.js"
+    },
+    "./webgpu": {
+      "types": "./dist/webgpu.d.ts",
+      "import": "./dist/webgpu.js"
     }
   },
   "peerDependencies": {
@@ -30,6 +34,9 @@
     "*": {
       "collar": [
         "dist/collar.d.ts"
+      ],
+      "webgpu": [
+        "dist/webgpu.d.ts"
       ]
     }
   }

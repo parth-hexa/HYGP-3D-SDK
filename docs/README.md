@@ -1,6 +1,6 @@
 # HYGP rendering SDK implementation brief
 
-Planning only. No packages, new dependencies, production assets or runtime switches ship with these documents. Start here for every implementation ticket. Paths prefixed P, E, D and L use the repository key in [Source map](01-source-map.md).
+Start with [implementation decisions and rollout](10-decisions.md) and the [package guide](../README.md) for shipped behavior. Documents 01?09 describe the original target and outstanding release gates. Proposed interfaces can differ from the exported declarations. Paths prefixed P, E, D and L use the repository key in [Source map](01-source-map.md).
 
 ## Outcome
 

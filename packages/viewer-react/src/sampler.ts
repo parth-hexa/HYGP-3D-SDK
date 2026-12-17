@@ -22,12 +22,15 @@ export class TextureConfigurator {
     texture.needsUpdate = true;
   }
 
-
-  static applyUV(texture:THREE.Texture,uv:{repeat:[number,number];offset:[number,number]}, centered=true){
+  static applyUV(
+    texture: THREE.Texture,
+    uv: { repeat: [number, number]; offset: [number, number] },
+    centered = true,
+  ) {
     this.configureBase(texture);
-    texture.center.setScalar(centered?0.5:0);
+    texture.center.setScalar(centered ? 0.5 : 0);
     texture.repeat.set(...uv.repeat);
     texture.offset.set(...uv.offset);
-    texture.needsUpdate=true;
+    texture.needsUpdate = true;
   }
 }

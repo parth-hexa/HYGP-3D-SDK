@@ -182,4 +182,3 @@ export function resolveCollarStripPlacement(
     translateY: match.translateY,
   };
 }
-
