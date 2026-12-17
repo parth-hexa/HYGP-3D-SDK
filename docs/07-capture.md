@@ -25,7 +25,7 @@ Return a Blob plus metadata. Files, names, downloads, clipboard, data URLs, uplo
 | current | Current camera and drawing buffer dimensions, transparent PNG. Snapshot controls at invocation. |
 | order | E takeScreenshot, fit to active fit mesh, azimuth 0.2 and polar π/2.2, centered contain 512 × 512 WebP quality 0.92, #e7e5e5. Convert to preview.webp for existing callers. |
 | leash | E src/hooks/useCheckoutPayload.ts switches scene and waits for leash readiness. Use the matching scene revision, 512 × 512 WebP 0.92 with getTotalColumnBackgroundColor() supplied by host. Convert to leash-preview.webp. |
-| download | E takeBackgroundScreenshot, 2000 × 2000 WebP 0.92 transparent intermediate. Port its zero-padding fit, rotation, position multipliers and target exactly. Keep SaveImage.ts final compositing in host first. |
+| download | E takeBackgroundScreenshot, 2000 × 2000 WebP 0.92 transparent intermediate. Port its zero-padding fit, rotation, position multipliers and target exactly. composeProductImage adds the back and front artwork. The host names and downloads the file. |
 
 Explicit overrides win. Require positive integer dimensions supplied together, within configured pixel and device limits. Validate quality in [0,1]. Reject transparent JPEG. Match the actual encoder MIME, reject unsupported output instead of renaming PNG bytes. Preserve original aspect and center the contained image. For non-square fixtures confirm framing against the old canvas.
 

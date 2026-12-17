@@ -1,0 +1,215 @@
+import {
+  DEFAULT_PATTERN_STRIP_PLACEMENT,
+  isRenderedWebbingStrip,
+  type PatternStripPlacement,
+} from './index.js';
+
+export function createStripCache(resolveUrl: (url: string) => string) {
+  const STRIP_CACHE_LIMIT = 80;
+  const stripUrlCache = new Map<string, string>();
+  const stripInflight = new Map<string, Promise<string | null>>();
+  const renderedStripUrls = new Set<string>();
+
+  function patternStripCacheKey(
+    imageUrl: string,
+    placement: PatternStripPlacement,
+  ): string {
+    return [
+      imageUrl,
+      placement.scale.toFixed(6),
+      placement.translateX.toFixed(6),
+      placement.translateY.toFixed(6),
+    ].join('|');
+  }
+
+  /** Sync cache hit so rows can paint a prior strip without a full-tile flash. */
+  function peekCachedCollarPatternStrip(
+    imageUrl: string,
+    placement: PatternStripPlacement,
+  ): string | null {
+    return stripUrlCache.get(patternStripCacheKey(imageUrl, placement)) ?? null;
+  }
+
+  function rememberStripUrl(key: string, url: string) {
+    if (stripUrlCache.has(key)) {
+      stripUrlCache.delete(key);
+    }
+    stripUrlCache.set(key, url);
+    while (stripUrlCache.size > STRIP_CACHE_LIMIT) {
+      const oldest = stripUrlCache.keys().next().value;
+      if (!oldest) break;
+      const expired = stripUrlCache.get(oldest);
+      stripUrlCache.delete(oldest);
+      if (expired?.startsWith('blob:')) URL.revokeObjectURL(expired);
+    }
+  }
+
+  function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Canvas produced an empty image'));
+        },
+        'image/webp',
+        0.8,
+      );
+    });
+  }
+
+  const PATTERN_IMAGE_FETCH_TIMEOUT_MS = 8_000;
+  const MAX_CONCURRENT_FETCHES = 4;
+  const MAX_CONCURRENT_STRIPS = 2;
+
+  let activeFetches = 0;
+  const waitingFetches: Array<() => void> = [];
+  let activeStrips = 0;
+  const waitingStrips: Array<() => void> = [];
+
+  const patternImageFetchInflight = new Map<string, Promise<Blob>>();
+
+  function withFetchSlot<T>(job: () => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const run = () => {
+        activeFetches += 1;
+        job()
+          .then(resolve, reject)
+          .finally(() => {
+            activeFetches -= 1;
+            waitingFetches.shift()?.();
+          });
+      };
+      if (activeFetches < MAX_CONCURRENT_FETCHES) run();
+      else waitingFetches.push(run);
+    });
+  }
+
+  async function fetchPatternImageBlob(imageUrl: string): Promise<Blob> {
+    const existing = patternImageFetchInflight.get(imageUrl);
+    if (existing) return existing;
+
+    const task = withFetchSlot(async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        PATTERN_IMAGE_FETCH_TIMEOUT_MS,
+      );
+      try {
+        const requestUrl = resolveUrl(imageUrl);
+        const response = await fetch(requestUrl, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error('Failed to load pattern image');
+        }
+        return await response.blob();
+      } finally {
+        clearTimeout(timeout);
+      }
+    });
+
+    patternImageFetchInflight.set(imageUrl, task);
+    return task.finally(() => {
+      patternImageFetchInflight.delete(imageUrl);
+    });
+  }
+
+  /** Yields to the browser so decode + canvas work never blocks input or scrolling. */
+  function nextIdle(): Promise<void> {
+    return new Promise((resolve) => {
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => resolve(), { timeout: 300 });
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+
+  /**
+   * Strips draw a 3x3 canvas and encode WebP on the main thread. Rows used to start all at
+   * once; two at a time, each after an idle gap, keeps scrolling and clicks responsive.
+   */
+  function withStripSlot<T>(job: () => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const run = () => {
+        activeStrips += 1;
+        nextIdle()
+          .then(job)
+          .then(resolve, reject)
+          .finally(() => {
+            activeStrips -= 1;
+            waitingStrips.shift()?.();
+          });
+      };
+      if (activeStrips < MAX_CONCURRENT_STRIPS) run();
+      else waitingStrips.push(run);
+    });
+  }
+
+  /** Returns null when an existing webbing strip can be displayed as-is. */
+  function renderCollarPatternStrip(
+    imageUrl: string,
+    placement: PatternStripPlacement,
+  ): Promise<string | null> {
+    // Two Move Y units are one whole tile and leave the same crop in the grid.
+    const stripMoveY = placement.translateY % 2;
+    if (renderedStripUrls.has(imageUrl) && stripMoveY === 0) {
+      return Promise.resolve(null);
+    }
+
+    const key = patternStripCacheKey(imageUrl, placement);
+    const cached = stripUrlCache.get(key);
+    if (cached) {
+      stripUrlCache.delete(key);
+      stripUrlCache.set(key, cached);
+      return Promise.resolve(cached);
+    }
+    const pending = stripInflight.get(key);
+    if (pending) return pending;
+
+    const task = (async () => {
+      const blob = await fetchPatternImageBlob(imageUrl);
+      return withStripSlot(async () => {
+        const bitmap = await createImageBitmap(blob);
+        try {
+          const isRenderedStrip = isRenderedWebbingStrip(
+            bitmap.width,
+            bitmap.height,
+          );
+          if (isRenderedStrip) {
+            renderedStripUrls.add(imageUrl);
+            if (stripMoveY === 0) return null;
+          }
+          // Wide strips already have their sizing. Wrap Move Y inside a crop
+          // of the same height so the neighboring repeat fills the exposed edge.
+          const cropPlacement = isRenderedStrip
+            ? { ...DEFAULT_PATTERN_STRIP_PLACEMENT, translateY: stripMoveY }
+            : placement;
+          const { drawCollarStrip } =
+            await import('./browser.js');
+          const canvas = drawCollarStrip(bitmap, cropPlacement);
+          const stripBlob = await canvasToBlob(canvas);
+          const url = URL.createObjectURL(stripBlob);
+          rememberStripUrl(key, url);
+          return url;
+        } finally {
+          bitmap.close();
+        }
+      });
+    })();
+
+    stripInflight.set(key, task);
+    return task.finally(() => {
+      stripInflight.delete(key);
+    });
+  }
+
+  /** Clears in-flight queues between Vitest cases. Not for production use. */
+  function resetPatternStripQueuesForTests(): void {
+    activeFetches = 0;
+    waitingFetches.length = 0;
+    activeStrips = 0;
+    waitingStrips.length = 0;
+    patternImageFetchInflight.clear();
+    stripInflight.clear();
+  }
+  return { patternStripCacheKey, peekCachedCollarPatternStrip, renderCollarPatternStrip, resetPatternStripQueuesForTests };
+}

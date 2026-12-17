@@ -1,5 +1,13 @@
 # Releases
 
+## v0.1.4 - unreleased
+
+- Moved the remaining End User and Designer scenes, cameras, GLTF, HDR and texture loaders, preload hooks and 3D managers into `viewer-react/profiles`. Apps connect their stores through `bindViewer`.
+- Moved the portal strip cache to `texture-engine/strips`, Designer size matching, slider units and thumbnail crops to `texture-engine`, and the download image compositing to `composeProductImage`.
+- Added `CollarViewer`, which owns the portal canvas, camera and lost-context handling.
+- Profiles ship as compiled JavaScript with TypeScript types.
+- `tools/check-host.mjs` rejects direct 3D imports in an app.
+
 ## v0.1.3 - 2026-12-17
 
 - Moved End User hardware, harness materials, stitching, decals, webbing and texture generation into the SDK. Added Designer scene and sampler helpers.

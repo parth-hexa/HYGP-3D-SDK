@@ -1,4 +1,4 @@
-# v0.1.3 implementation decisions
+# v0.1.4 implementation decisions
 
 ## Reference and scope
 
@@ -7,7 +7,7 @@ The end-user app supplies the render settings, material constants, mesh spelling
 | Baseline | Integration and remaining host responsibilities |
 | --- | --- |
 | End User e61e763, React 19.2.4, Fiber 9.5.0, Three 0.182 | CanvasPanel and FloatingLeashPreview use ProductViewer. DesignHardware and DesignWebbing bind store values and CachedAssets to SDK components. MeshManager reads the SDK lists. Design3DManager wraps SDK capture. MobX, product assembly, HDR selection, postprocessing, font loading, feature controls, checkout and uploads stay local. |
-| Designer fac10f1, React 18.3.1, Fiber 8.18, Three 0.176 | Canvas3D serves both viewer entries. MaterialManager delegates to DesignerMaterials. The SDK prepares meshes and applies patterns. ProductStore owns load revisions and grid leases. PatternGridService adapts the selected product. Keep orthographic editing, thumbnail policy, model transforms, API bootstrap and save/reopen in the app. |
+| Designer fac10f1, React 18.3.1, Fiber 8.18, Three 0.176 | Canvas3D serves both viewer entries. MaterialManager delegates to DesignerMaterials. The SDK prepares meshes and applies patterns. ProductStore owns load revisions and grid leases. PatternGridService adapts the selected product. Keep thumbnail policy, API bootstrap and save/reopen in the app. |
 | B2B portal 26def8c9, Next 16, React 19.2.4 | Orders uses pure placement and dynamically loads only the 2D draw adapter. My Custom Products uses SDK resizing and an optional client-only collar scene. IndexedDB, shop scope, proxy, 4-fetch/2-raster queues, 80-entry strip cache, remote preview polling and order actions stay local. |
 | Lambda 46d061e | OrderService imports the CommonJS-compatible buckle root directly. engraving-webp.util uses SDK dimensions, fit and slot layout. Sharp raster composition, 180-degree rotation, font aliases, routes, caching, storage and workers stay local. |
 
@@ -26,6 +26,16 @@ The end-user app supplies the render settings, material constants, mesh spelling
 End User remains the visual reference. Its former EffectObj components and texture hooks now live as reusable viewer and texture APIs. Apps supply asset loaders, state, readiness callbacks and device limits. Keep the grid and raster operations in texture-engine and all Three sampler mutations in viewer-react. A cached source may be shared across meshes, so give each consumer isolated mutable maps. Include the crop mode, raster height and edge limit in generated texture cache keys.
 
 The optional Fabric entry keeps the browser dependency out of server imports and portal uploads. Fabric and Lambda use the same line slots, including the historical half-gap offset for one line. Each renderer still measures fonts in its own runtime. The portal imports sizing types directly. This migration does not change upload widths, production processing or existing preview flags.
+
+## v0.1.4 profile ownership
+
+This section replaces any statement above that leaves 3D code in an app. Scenes, cameras, loaders, preload hooks and 3D managers now live in viewer-react/profiles. Apps keep stores, API calls, loading screens, uploads, downloads and checkout. Model, HDR and texture files stay in each app's public folder or CDN.
+
+Moved files match the app versions apart from imports. One exception is the Designer slider position on first load. It now uses the same half-up rounding already applied when switching sizes, so a few saved scales show a position that differs by 0.001. Saved values are unchanged until someone edits the pattern. The integer implementation replaced decimal.js after matching it on every 5-decimal scale from 0 to 3.
+
+The download image is still requested as `image/jpg`. Browsers do not support that name and return PNG bytes in a .jpg file. Changing it would change existing output, so it needs a separate decision.
+
+Both Vite apps were opened in Chrome with stubbed APIs and a synthetic collar. Rendering, pattern edits and capture worked. Real models, harness, bandana, martingale, leash and engraving still need a visual check.
 
 ## Verification and rollback
 

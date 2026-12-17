@@ -4,7 +4,7 @@ Private npm workspace for End User, Designer, the B2B portal and the order Lambd
 
 ## Build and validate
 
-Use Node 24 and npm 11, as used for v0.1.3. From this directory run
+Use Node 24 and npm 11, as used for v0.1.4. From this directory run
 
 ```sh
 npm ci
@@ -12,15 +12,17 @@ npm test
 npm run pack:all
 ```
 
-The build emits ESM, declarations, internal source maps and CommonJS root exports. The viewer's optional collar and WebGPU subpaths are ESM. Packages contain only compiled code and package metadata. The app supplies peer packages, models, approved URLs and credentials. No registry or sibling checkout is required to install an app that includes its vendor archives.
+The build emits ESM, declarations, internal source maps and CommonJS root exports. The viewer's optional collar and WebGPU subpaths are ESM. Packages contain compiled code and package metadata. viewer-react also includes profile TypeScript for the apps' type checks. The app supplies peer packages, models, approved URLs and credentials. No registry or sibling checkout is required to install an app that includes its vendor archives.
 
 | Import | Use |
 | --- | --- |
-| `@hygp/texture-engine` | `EndUserSizes`, portal placement aliases, `endUserScale`, `planTexture`, `computeUV`, `designerGridUV` |
+| `@hygp/texture-engine` | `EndUserSizes`, portal placement aliases, `endUserScale`, `planTexture`, `computeUV`, `designerGridUV`, Designer size matching, slider units and crops |
+| `@hygp/texture-engine/strips` | `createStripCache`, the bounded portal strip queue and cache |
 | `@hygp/texture-engine/browser` | `create3x3GridSVG`, `buildCroppedSVG`, `rasterizeGrid`, `buildAdjustedCollarStripSVG`, `drawCollarStrip` |
 | `@hygp/viewer-react` | Fiber canvas profiles, PatternWebbing, hardware, stitches, decals, Designer scene preparation, materials and WebP capture |
 | `@hygp/buckle-svg/fabric` | Browser-only FabricCanvasService for engraving and webbing text. Requires the optional Fabric peer. |
-| `@hygp/viewer-react/collar` | `CollarScene` and `bindCollar` for a self-contained assembled model |
+| `@hygp/viewer-react/collar` | `CollarViewer`, `CollarScene` and `bindCollar` for a self-contained assembled model |
+| `@hygp/viewer-react/end-user/*`, `@hygp/viewer-react/designer/*` | App profiles with scenes, loaders and 3D managers. Call `bindViewer` from `host` before rendering. |
 | `@hygp/viewer-react/webgpu` | Experimental async renderer factory for Fiber 9 |
 | `@hygp/buckle-svg` | Lambda text preview, size table and proportional sizing for already validated SVG |
 | `@hygp/buckle-svg/browser` | `generateArtworkSet` for restricted static SVG geometry |
@@ -30,14 +32,11 @@ The build emits ESM, declarations, internal source maps and CommonJS root export
 
 ```tsx
 'use client';
-import { ProductViewer } from '@hygp/viewer-react';
-import { CollarScene, type CollarProps } from '@hygp/viewer-react/collar';
+import { CollarViewer, type CollarProps } from '@hygp/viewer-react/collar';
 
 export function Preview(props: CollarProps) {
   return <div style={{height: 320}}>
-    <ProductViewer camera={{fov: 45}}>
-      <CollarScene {...props} />
-    </ProductViewer>
+    <CollarViewer {...props} />
   </div>;
 }
 ```

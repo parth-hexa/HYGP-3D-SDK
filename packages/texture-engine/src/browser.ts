@@ -1,6 +1,8 @@
 import {
   collarStripCrop,
+  getSquareCropAreaFromCropPoint,
   planTexture,
+  type CropAreaPixels,
   type PatternStripPlacement,
 } from './index.js';
 export interface GridSVGData {
@@ -473,4 +475,49 @@ export async function processPatternImage(
 ): Promise<DesignerGrid> {
   const { dataUrl, width, height } = await imageToDataUrl(pngImageUrl);
   return referenceGrid(dataUrl, width, height);
+}
+
+/** Crop an image to WebP. The caller owns the returned object URL. */
+export function getCroppedImg(
+  imageSrc: string,
+  pixelCrop: CropAreaPixels,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = 'Anonymous';
+    image.onerror = reject;
+    image.onload = () => {
+      const { x, y, width, height } = pixelCrop;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas 2D context not available'));
+        return;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(image, x, y, width, height, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(URL.createObjectURL(blob));
+          else reject(new Error('Canvas is empty'));
+        },
+        'image/webp',
+        0.85,
+      );
+    };
+    image.src = imageSrc;
+  });
+}
+
+export function buildPreviewThumbnailFromStrip(
+  stripDataUrl: string,
+  stripWidth: number,
+  stripHeight: number,
+  cropPoint: number,
+): Promise<string> {
+  return getCroppedImg(
+    stripDataUrl,
+    getSquareCropAreaFromCropPoint(stripWidth, stripHeight, cropPoint),
+  );
 }

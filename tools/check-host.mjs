@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,3 +24,22 @@ for (const [name, spec] of packages) {
   assert.equal(json(host, 'node_modules', name, 'package.json').version, version);
   console.log(basename(host), name, version, 'verified');
 }
+
+// Scenes, loaders and cameras live in the SDK. Hosts keep the peers installed
+// but never import them.
+const renderer =
+  /(?:from|import|require)\s*\(?\s*['"]((?:three|@react-three|camera-controls|postprocessing)(?:\/[^'"]*)?)['"]/;
+const leaks = ['src', 'app', 'components', 'lib', 'hooks']
+  .map((dir) => resolve(host, dir))
+  .filter((dir) => existsSync(dir))
+  .flatMap((dir) =>
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((file) => file.isFile() && /\.[cm]?[jt]sx?$/.test(file.name))
+      .map((file) => resolve(file.parentPath, file.name)),
+  )
+  .flatMap((file) => {
+    const found = readFileSync(file, 'utf8').match(renderer);
+    return found ? [file + ' imports ' + found[1]] : [];
+  });
+assert.deepEqual(leaks, [], 'Move 3D code into the SDK');
+console.log(basename(host), 'has no direct 3D imports');

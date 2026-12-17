@@ -361,3 +361,101 @@ test('sampler settings, engraving dimensions and Designer mesh filtering', async
   assert.equal(result.children.length, 1);
   assert.equal(result.children[0].name, 'Web');
 });
+
+test('Designer placement matches saved sizes and edits linked sizes', async () => {
+  const {
+    matchPatternScaleItem: match,
+    editPatternDataX,
+    isPatternScaleItemModified,
+  } = await import('@hygp/texture-engine');
+  const row = (size, scale) => ({ size, scale, translateX: 0.1, translateY: -0.2 });
+  const dataX = {
+    collar: [row('Small', 0.6)],
+    harness: [row('Medium Narrow', 0.75), row('Custom', 0.3)],
+  };
+  assert.equal(match(dataX, 'dogCollar', 'SM').scale, 0.6);
+  assert.equal(match([row('Small', 0.4)], 'bandana', 'Small').scale, 0.4);
+  // Only harness treats Medium and Medium Narrow as the same size.
+  assert.equal(match(dataX, 'harness', 'Medium').scale, 0.75);
+  assert.equal(
+    match({ collar: [row('Medium Narrow', 0.75)] }, 'dogCollar', 'Medium').scale,
+    1,
+  );
+  assert.deepEqual(match(null, 'bandana', 'Large'), {
+    size: 'Large',
+    scale: 1,
+    translateX: 0,
+    translateY: 0,
+  });
+
+  const placement = { scale: 0.5, translateX: 0, translateY: 0 };
+  const edit = editPatternDataX(
+    dataX,
+    'harness',
+    'Medium',
+    placement,
+    (size) => size === 'Custom',
+  );
+  assert.deepEqual(edit.activeItem, { size: 'Medium Narrow', ...placement });
+  assert.deepEqual(
+    edit.dataX.harness.map((r) => r.scale),
+    [0.5, 0.5],
+  );
+  assert.deepEqual(edit.dataX.collar, dataX.collar);
+  assert.equal(edit.dataX.bandana.length, 7);
+  assert.equal(dataX.harness[0].scale, 0.75);
+  assert.ok(isPatternScaleItemModified(dataX.harness[0], edit.activeItem));
+  // Legacy arrays become the collar list. Other products start from defaults.
+  const legacy = editPatternDataX([row('Odd', 0.2)], 'dogCollar', 'Huge', placement, () => false);
+  assert.equal(legacy.dataX.collar.length, 9);
+  assert.equal(legacy.activeItem.size, 'Huge');
+});
+test('square strip crops and their inverse', async () => {
+  const {
+    getSquareCropAreaFromCropPoint: crop,
+    cropPointFromCroppedAreaPixels: point,
+  } = await import('@hygp/texture-engine');
+  const square = (x, y, side) => ({ x, y, width: side, height: side });
+  assert.deepEqual(crop(1000, 100, 0), square(450, 0, 100));
+  assert.deepEqual(crop(1000, 100, 1), square(900, 0, 100));
+  assert.deepEqual(crop(1000, 100, -1), square(0, 0, 100));
+  assert.deepEqual(crop(200, 200, 0.5), square(0, 0, 200));
+  assert.deepEqual(crop(80, 400, 0), square(0, 160, 80));
+  for (const [w, h] of [[1200, 90], [90, 1200]])
+    assert.ok(Math.abs(point(w, h, crop(w, h, 0.35)) - 0.35) < 1e-9);
+  assert.equal(point(50, 50, square(0, 0, 50)), 0);
+});
+test('product image trims transparent pixels and keeps harness framing', async () => {
+  const { opaqueBounds, productImagePlacement } =
+    await import('@hygp/viewer-react');
+  const pixels = new Uint8ClampedArray(5 * 4 * 4);
+  assert.equal(opaqueBounds(pixels, 5, 4), null);
+  for (const [x, y] of [[1, 2], [3, 1]]) pixels[(y * 5 + x) * 4 + 3] = 1;
+  assert.deepEqual(opaqueBounds(pixels, 5, 4), { x: 1, y: 1, width: 3, height: 2 });
+  assert.deepEqual(productImagePlacement(2), { x: 200, y: 600, width: 1600, height: 800 });
+  assert.deepEqual(productImagePlacement(1, true), {
+    x: 400,
+    y: 800 / 1.2,
+    width: 1200,
+    height: 1200,
+  });
+});
+test('Designer slider keeps its saved scale units', async () => {
+  const { sliderFromScale, storedScaleFromSlider, liveScaleFromSlider } =
+    await import('@hygp/texture-engine');
+  assert.equal(sliderFromScale(0.7), 30.3);
+  assert.equal(sliderFromScale(1.2), -20.2);
+  assert.equal(storedScaleFromSlider(50.5), 0.5);
+  assert.equal(liveScaleFromSlider(0), 1);
+  // Half-up on the decimal digits, matching values already saved.
+  assert.equal(sliderFromScale(0.1265), 88.223);
+  assert.equal(sliderFromScale(0.0085), 100.142);
+  assert.equal(sliderFromScale(1), 0);
+  assert.ok(Number.isNaN(sliderFromScale(undefined)));
+  for (let i = 1; i <= 200; i++) {
+    const scale = i / 100;
+    const slider = sliderFromScale(scale);
+    assert.equal(storedScaleFromSlider(slider), scale);
+    assert.ok(Math.abs(liveScaleFromSlider(slider) - scale) < 1e-5);
+  }
+});
