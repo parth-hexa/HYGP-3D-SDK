@@ -136,3 +136,16 @@ export const designerMeshes = {
     perspective3D: ['Base', 'Stitches'],
   },
 } as const;
+
+export function designerMeshNames(
+  product: keyof typeof designerMeshes,
+  orthographic: boolean,
+): readonly string[] {
+  const profile = designerMeshes[product];
+  if (!profile) return [];
+  return orthographic
+    ? 'orthographic2D' in profile
+      ? profile.orthographic2D
+      : []
+    : profile.perspective3D;
+}
