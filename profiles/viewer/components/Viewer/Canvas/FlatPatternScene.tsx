@@ -1,5 +1,5 @@
 // Orthographic flat pattern canvas body (Viewer flatPattern). Renders only the
-// flat strip meshes. The webbing takes the same pattern choice and builder as
+// flat strip meshes. The webbing uses the same center crop as
 // the 3D webbing (DesignWebbing). Camera, controls and clip planes follow the
 // old Designer orthographic branch.
 import {
@@ -9,17 +9,17 @@ import {
 import { useThree } from '@react-three/fiber';
 import type CameraControlsImpl from 'camera-controls';
 import { observer } from 'mobx-react-lite';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-import type { PatternStripPlacement } from '@hygp/texture-engine';
+import { flatCollarUV, type PatternStripPlacement } from '@hygp/texture-engine';
 import { createDefaultMaterial, TextureConfigurator } from '@hygp/viewer-react';
 import { useMainContext, useViewerEventSink } from '../../../host';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 import { CachedAssets } from '../../../loaders/CachedAssets';
 import { updateOrthographicClipPlanes } from '../../../utils/cameraClipPlanes';
-import { loadPatternMap } from './patternMap';
+import { loadFlatTile, resolvePatternTransform } from './patternMap';
 
 const WEBBING_MESH_NAMES = ['Red', 'Yellow', 'Green'];
 const GUIDE_MATERIALS: Record<string, string> = {
@@ -29,7 +29,6 @@ const GUIDE_MATERIALS: Record<string, string> = {
 };
 const FLAT_MESH_NAMES = [...WEBBING_MESH_NAMES, ...Object.keys(GUIDE_MATERIALS)];
 const NORMAL_REPEAT = 0.7;
-const PATTERN_RASTER_HEIGHT = 500;
 
 function guideMaterial(color: string): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
@@ -109,13 +108,9 @@ export const FlatPatternScene = observer(
       trackLoading: false,
     });
     const [flat, setFlat] = useState<FlatBuild | null>(null);
-    const [pattern, setPattern] = useState<THREE.Texture | null>(null);
+    const [tile, setTile] = useState<Awaited<ReturnType<typeof loadFlatTile>> | null>(null);
     const controlsRef = useRef<CameraControlsImpl | null>(null);
     const webMaterials = useRef<THREE.MeshPhysicalMaterial[]>([]);
-    const appliedRef = useRef<{ map: THREE.Texture; owned: boolean } | null>(
-      null,
-    );
-    const revisionRef = useRef(0);
     const flatGroup = flat?.group ?? null;
 
     const normal = useMemo(() => {
@@ -174,70 +169,45 @@ export const FlatPatternScene = observer(
       };
     }, [flat]);
 
-    // Latest-wins pattern map. The previous map stays bound until the next one
-    // is ready. Explicit maps are owned here and disposed when superseded; dataX
-    // maps come from the cache and are never disposed here.
+    // Rasterize once per source. Slider edits move the sampler synchronously,
+    // so all three bands use the same placement on the same frame.
     useEffect(() => {
-      const revision = ++revisionRef.current;
-      const apply = (next: THREE.Texture | null, owned: boolean) => {
-        const previous = appliedRef.current;
-        appliedRef.current = next ? { map: next, owned } : null;
-        setPattern(next);
-        if (previous?.owned && previous.map !== next) previous.map.dispose();
-      };
       if (!usable) {
-        apply(null, false);
+        setTile(null);
         return;
       }
-      // Pattern and placement changes are not load reports: the flat canvas
-      // reports glb and hdr kinds only.
-      loadPatternMap({
-        texturePath,
-        grid,
-        placement: explicitPlacement,
-        dataX,
-        currentSize,
-        productKey,
-        rasterHeight: PATTERN_RASTER_HEIGHT,
-        maxEdge,
-      }).then(
+      let active = true;
+      loadFlatTile(grid, texturePath, maxEdge).then(
         (next) => {
-          if (revision !== revisionRef.current) {
-            if (explicit) next?.dispose();
+          if (!active) {
+            next.map.dispose();
             return;
           }
-          if (next) TextureConfigurator.configureAnisotropy(next, anisotropy);
-          apply(next, explicit);
+          TextureConfigurator.configureAnisotropy(next.map, anisotropy);
+          setTile(next);
         },
-        () => {
-          if (revision !== revisionRef.current) return;
-          apply(null, false);
-        },
+        () => { if (active) setTile(null); },
       );
-      // grid is read as the host supplies it; the placement is read by its fields.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-      usable,
-      texturePath,
-      grid,
-      explicitPlacement,
-      dataX,
-      currentSize,
-      productKey,
-      explicit,
-      maxEdge,
-      anisotropy,
-    ]);
+      return () => { active = false; };
+    }, [usable, grid, texturePath, maxEdge, anisotropy]);
 
-    useEffect(
-      () => () => {
-        // Invalidate pending builds so late completions dispose themselves.
-        revisionRef.current++;
-        if (appliedRef.current?.owned) appliedRef.current.map.dispose();
-        appliedRef.current = null;
-      },
-      [],
-    );
+    useEffect(() => () => tile?.map.dispose(), [tile]);
+
+    const transform = useMemo(() => resolvePatternTransform({
+      placement: explicitPlacement, dataX, currentSize, productKey,
+    }), [explicitPlacement, dataX, currentSize, productKey]);
+    const pattern = usable && transform && tile ? tile.map : null;
+
+    useLayoutEffect(() => {
+      if (!tile || !pattern || !transform) return;
+      const uv = flatCollarUV(tile, {
+        scale: transform.textureScale,
+        translateX: transform.translateX,
+        translateY: transform.translateY,
+      });
+      pattern.repeat.set(...uv.repeat);
+      pattern.offset.set(...uv.offset);
+    }, [tile, pattern, transform]);
 
     // Runs after the hooks and effects above in this component, so any load they
     // began is still pending. Kinds with nothing pending (cached HDR) report done.
