@@ -57,20 +57,6 @@ export function endUserScale(value: number, legacy = false) {
   return !legacy && value === 1 ? 1.005 : Math.max(0.01, Math.min(2, value));
 }
 
-export function designerGridUV(
-  grid: { width: number; height: number },
-  p: PatternStripPlacement,
-) {
-  const uv = computeUV(grid, p.scale, p.translateX, p.translateY, false);
-  return {
-    repeat: [uv.repeat[0] / 3, p.scale / 3] as [number, number],
-    offset: [uv.offset[0], (p.translateY + (1 - p.scale)) / 6] as [
-      number,
-      number,
-    ],
-  };
-}
-
 export function planTexture(input: {
   width: number;
   height: number;
@@ -181,6 +167,28 @@ export function resolveEndUserTransform({
     textureScale: endUserScale(entry.scale ?? 1, legacy),
     translateX: entry.translateX ?? 0,
     translateY: entry.translateY ?? 0,
+    useLegacyUvTransform: legacy,
+  };
+}
+
+/**
+ * Transform for an explicit placement (scale, translateX, translateY), using the
+ * same scale rules as resolveEndUserTransform for a matching dataX row.
+ */
+export function resolveExplicitTransform(
+  placement: PatternStripPlacement,
+  legacy = false,
+): TextureTransformResult {
+  if (
+    ![placement.scale, placement.translateX, placement.translateY].every(
+      Number.isFinite,
+    )
+  )
+    throw new RangeError('Invalid placement');
+  return {
+    textureScale: endUserScale(placement.scale, legacy),
+    translateX: placement.translateX,
+    translateY: placement.translateY,
     useLegacyUvTransform: legacy,
   };
 }
