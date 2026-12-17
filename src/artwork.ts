@@ -29,7 +29,12 @@ export class SvgSizeConverter {
     /(\s+)([^\s=<>/'"]+)(\s*=\s*)("([^"]*)"|'([^']*)')/g;
 
   static convert(svg: string, targetWidthMm: EngravingWidthMm | 30): string {
-    if (targetWidthMm !== 15 && targetWidthMm !== 20 && targetWidthMm !== 25 && targetWidthMm !== 30) {
+    if (
+      targetWidthMm !== 15 &&
+      targetWidthMm !== 20 &&
+      targetWidthMm !== 25 &&
+      targetWidthMm !== 30
+    ) {
       throw new Error('Target SVG width must be 15, 20, 25, or 30 mm.');
     }
 
