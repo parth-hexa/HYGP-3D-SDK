@@ -1,6 +1,6 @@
 {
   "name": "@hygp/viewer-react",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "files": [
@@ -16,142 +16,93 @@
       "import": "./dist/index.js",
       "require": "./dist/cjs/index.js"
     },
+    "./viewer": {
+      "types": "./profiles/viewer/index.ts",
+      "import": "./dist/profiles/viewer/index.js"
+    },
+    "./viewer/host": {
+      "types": "./profiles/viewer/host.ts",
+      "import": "./dist/profiles/viewer/host.js"
+    },
+    "./viewer/catalog": {
+      "types": "./profiles/viewer/catalog.ts",
+      "import": "./dist/profiles/viewer/catalog.js"
+    },
+    "./viewer/manager": {
+      "types": "./profiles/viewer/state/design3d/Design3DManager.ts",
+      "import": "./dist/profiles/viewer/state/design3d/Design3DManager.js"
+    },
+    "./viewer/leash": {
+      "types": "./profiles/viewer/leash.tsx",
+      "import": "./dist/profiles/viewer/leash.js"
+    },
+    "./viewer/preload": {
+      "types": "./profiles/viewer/preload.ts",
+      "import": "./dist/profiles/viewer/preload.js"
+    },
+    "./viewer/pattern": {
+      "types": "./profiles/viewer/pattern/index.ts",
+      "import": "./dist/profiles/viewer/pattern/index.js"
+    },
+    "./viewer/engraving": {
+      "types": "./profiles/viewer/engraving/index.ts",
+      "import": "./dist/profiles/viewer/engraving/index.js"
+    },
     "./collar": {
-      "types": "./dist/collar.d.ts",
-      "import": "./dist/collar.js"
+      "types": "./profiles/viewer/collar/StaticCollar.tsx",
+      "import": "./dist/profiles/viewer/collar/StaticCollar.js"
     },
     "./webgpu": {
       "types": "./dist/webgpu.d.ts",
       "import": "./dist/webgpu.js"
-    },
-    "./end-user/canvas": {
-      "types": "./profiles/end-user/canvas.tsx",
-      "import": "./dist/profiles/end-user/canvas.js"
-    },
-    "./end-user/leash": {
-      "types": "./profiles/end-user/leash.tsx",
-      "import": "./dist/profiles/end-user/leash.js"
-    },
-    "./end-user/catalog": {
-      "types": "./profiles/end-user/catalog.ts",
-      "import": "./dist/profiles/end-user/catalog.js"
-    },
-    "./end-user/host": {
-      "types": "./profiles/end-user/host.ts",
-      "import": "./dist/profiles/end-user/host.js"
-    },
-    "./end-user/CachedAssets": {
-      "types": "./profiles/end-user/loaders/CachedAssets.ts",
-      "import": "./dist/profiles/end-user/loaders/CachedAssets.js"
-    },
-    "./end-user/Design3DManager": {
-      "types": "./profiles/end-user/state/design3d/Design3DManager.ts",
-      "import": "./dist/profiles/end-user/state/design3d/Design3DManager.js"
-    },
-    "./end-user/useDefaults": {
-      "types": "./profiles/end-user/hooks/viewerHook/useDefaults.ts",
-      "import": "./dist/profiles/end-user/hooks/viewerHook/useDefaults.js"
-    },
-    "./end-user/usePreloadOther": {
-      "types": "./profiles/end-user/hooks/viewerHook/usePreloadOther.ts",
-      "import": "./dist/profiles/end-user/hooks/viewerHook/usePreloadOther.js"
-    },
-    "./designer/catalog": {
-      "types": "./profiles/designer/catalog.ts",
-      "import": "./dist/profiles/designer/catalog.js"
-    },
-    "./designer/host": {
-      "types": "./profiles/designer/host.ts",
-      "import": "./dist/profiles/designer/host.js"
-    },
-    "./designer/MeshInfo": {
-      "types": "./profiles/designer/core/MeshInfo.ts",
-      "import": "./dist/profiles/designer/core/MeshInfo.js"
-    },
-    "./designer/Utils3D": {
-      "types": "./profiles/designer/utils/Utils3D.ts",
-      "import": "./dist/profiles/designer/utils/Utils3D.js"
-    },
-    "./designer/patternGridService": {
-      "types": "./profiles/designer/services/patternGridService.ts",
-      "import": "./dist/profiles/designer/services/patternGridService.js"
-    },
-    "./designer/Design3DManager": {
-      "types": "./profiles/designer/state/Design3DManager.ts",
-      "import": "./dist/profiles/designer/state/Design3DManager.js"
-    },
-    "./designer/Viewer3D": {
-      "types": "./profiles/designer/components/Viewer3D/Viewer3D.tsx",
-      "import": "./dist/profiles/designer/components/Viewer3D/Viewer3D.js"
     }
   },
   "peerDependencies": {
-    "react": "^18.3 || ^19",
-    "react-dom": "^18.3 || ^19",
-    "three": "0.176.x || 0.182.x",
-    "@react-three/fiber": "^8.18 || ^9",
-    "@hygp/texture-engine": "0.1.4",
-    "@hygp/buckle-svg": "0.1.4",
-    "@hygp/asset-cache": "0.1.4",
-    "@react-three/drei": "^9 || ^10",
+    "react": "^19",
+    "react-dom": "^19",
+    "three": "0.182.x",
+    "@react-three/fiber": "^9",
+    "@react-three/drei": "^10",
+    "camera-controls": "^3",
+    "@hygp/texture-engine": "0.2.0",
+    "@hygp/buckle-svg": "0.2.0",
+    "@hygp/asset-cache": "0.2.0",
     "mobx": "^6",
     "mobx-react-lite": "^4",
     "@react-three/postprocessing": "^3",
-    "postprocessing": "^6",
-    "camera-controls": "^2 || ^3"
+    "postprocessing": "^6"
   },
   "typesVersions": {
     "*": {
+      "viewer": [
+        "profiles/viewer/index.ts"
+      ],
+      "viewer/host": [
+        "profiles/viewer/host.ts"
+      ],
+      "viewer/catalog": [
+        "profiles/viewer/catalog.ts"
+      ],
+      "viewer/manager": [
+        "profiles/viewer/state/design3d/Design3DManager.ts"
+      ],
+      "viewer/leash": [
+        "profiles/viewer/leash.tsx"
+      ],
+      "viewer/preload": [
+        "profiles/viewer/preload.ts"
+      ],
+      "viewer/pattern": [
+        "profiles/viewer/pattern/index.ts"
+      ],
+      "viewer/engraving": [
+        "profiles/viewer/engraving/index.ts"
+      ],
       "collar": [
-        "dist/collar.d.ts"
+        "profiles/viewer/collar/StaticCollar.tsx"
       ],
       "webgpu": [
         "dist/webgpu.d.ts"
-      ],
-      "end-user/canvas": [
-        "profiles/end-user/canvas.tsx"
-      ],
-      "end-user/leash": [
-        "profiles/end-user/leash.tsx"
-      ],
-      "end-user/catalog": [
-        "profiles/end-user/catalog.ts"
-      ],
-      "end-user/host": [
-        "profiles/end-user/host.ts"
-      ],
-      "end-user/CachedAssets": [
-        "profiles/end-user/loaders/CachedAssets.ts"
-      ],
-      "end-user/Design3DManager": [
-        "profiles/end-user/state/design3d/Design3DManager.ts"
-      ],
-      "end-user/useDefaults": [
-        "profiles/end-user/hooks/viewerHook/useDefaults.ts"
-      ],
-      "end-user/usePreloadOther": [
-        "profiles/end-user/hooks/viewerHook/usePreloadOther.ts"
-      ],
-      "designer/catalog": [
-        "profiles/designer/catalog.ts"
-      ],
-      "designer/host": [
-        "profiles/designer/host.ts"
-      ],
-      "designer/MeshInfo": [
-        "profiles/designer/core/MeshInfo.ts"
-      ],
-      "designer/Utils3D": [
-        "profiles/designer/utils/Utils3D.ts"
-      ],
-      "designer/patternGridService": [
-        "profiles/designer/services/patternGridService.ts"
-      ],
-      "designer/Design3DManager": [
-        "profiles/designer/state/Design3DManager.ts"
-      ],
-      "designer/Viewer3D": [
-        "profiles/designer/components/Viewer3D/Viewer3D.tsx"
       ]
     }
   },
