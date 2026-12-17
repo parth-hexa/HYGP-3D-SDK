@@ -1,6 +1,7 @@
 import type { PatternStripPlacement, PatternStripCrop } from './portal.js';
 export * from './portal.js';
 export * from './sizes.js';
+export * from './designer.js';
 /** Crop window inside the 3×3 grid, in source pixels. */
 export function collarStripCrop(
   imageWidth: number,
