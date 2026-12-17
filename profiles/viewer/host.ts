@@ -18,7 +18,7 @@ export type ViewerRenderPhase = 'model' | 'texture';
 export type ViewerAssetKind = 'glb' | 'hdr' | 'materialHdr' | 'materials';
 
 /** Asset folder used when the host does not set ViewerPorts.assetBasePath. */
-export const DEFAULT_ASSET_BASE_PATH = '/assets/texture/texture';
+export const DEFAULT_ASSET_BASE_PATH = '/hygp-viewer';
 
 /**
  * Resolves a loader URL. Absolute paths, schemes (http:, blob:, data:) pass
