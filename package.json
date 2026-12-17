@@ -1,0 +1,36 @@
+{
+  "name": "@hygp/viewer-react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./collar": {
+      "types": "./dist/collar.d.ts",
+      "import": "./dist/collar.js"
+    }
+  },
+  "peerDependencies": {
+    "react": "^18.3 || ^19",
+    "react-dom": "^18.3 || ^19",
+    "three": "0.176.x || 0.182.x",
+    "@react-three/fiber": "^8.18 || ^9"
+  },
+  "typesVersions": {
+    "*": {
+      "collar": [
+        "dist/collar.d.ts"
+      ]
+    }
+  }
+}
