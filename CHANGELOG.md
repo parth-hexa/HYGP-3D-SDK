@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.3 - unreleased
+
+- The 3D viewer refits the model when its canvas size changes instead of on `window` resize. Hosts that resize the viewer pane no longer need to dispatch a resize event.
+
 ## v0.2.2 - unreleased
 
 - Designer flat collar previews now repeat the full pattern tile beyond the center crop. Zoom and movement update the flat sampler without rasterizing a new strip. The 3D sampler, thumbnails and saved values are unchanged.

@@ -11,7 +11,7 @@ export const CameraSync = observer(() => {
     designManager: { productManager },
     uiManager,
   } = useMainContext();
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = cameraManager.controllRef;
   const activeModelKey = productManager.activeModelKey;
   const fitModelMesh = meshManager.fitModelMesh;
@@ -84,19 +84,11 @@ export const CameraSync = observer(() => {
     void controlsRef.dollyTo(0.2, true);
   }, [controlsRef, activeModelKey, fitModelMesh, uiManager]);
 
+  // Refit from the canvas size, not window resize: Fiber has already applied the
+  // new camera aspect here, and hosts can resize the canvas without the window.
   useEffect(() => {
-    const onResize = () => {
-      void fitModel();
-    };
-
     void fitModel();
-
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-    };
-  }, [fitModel]);
+  }, [fitModel, size.width, size.height]);
 
   return null;
 });
