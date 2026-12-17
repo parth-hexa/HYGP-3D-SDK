@@ -135,3 +135,51 @@ export function planTexture(input: {
         : undefined,
   } as const;
 }
+
+import { EndUserSizes } from './sizes.js';
+export interface PatternSelection {
+  dataX?: string | null;
+  currentSize?: string | null;
+  productKey?: string;
+  useLegacyBandanaTransform?: boolean;
+  useLegacyHarnessTransform?: boolean;
+}
+export interface TextureTransformResult {
+  textureScale: number;
+  translateX: number;
+  translateY: number;
+  useLegacyUvTransform: boolean;
+}
+export function resolveEndUserTransform({
+  dataX,
+  currentSize,
+  productKey,
+  useLegacyBandanaTransform: bandana,
+  useLegacyHarnessTransform: harness,
+}: PatternSelection): TextureTransformResult | null {
+  if (!currentSize) return null;
+  const collar = productKey === 'DOG_COLLAR' || productKey === 'CAT_COLLAR';
+  const entry = bandana
+    ? EndUserSizes.resolveLegacyBandanaEntry(
+        EndUserSizes.parseBandanaSizeEntries(dataX),
+        currentSize,
+      )
+    : harness
+      ? EndUserSizes.resolveLegacyHarnessEntry(
+          EndUserSizes.parseHarnessSizeEntries(dataX),
+          currentSize === 'XLARGE' ? 'EXTRA_LARGE' : currentSize,
+        )
+      : EndUserSizes.resolveClampedSizeEntry(
+          collar
+            ? EndUserSizes.parseCollarSizeEntries(dataX)
+            : EndUserSizes.parseSizeEntries(dataX, productKey),
+          currentSize,
+        );
+  const legacy = Boolean(bandana || harness);
+  return {
+    textureScale: endUserScale(entry.scale ?? 1, legacy),
+    translateX: entry.translateX ?? 0,
+    translateY: entry.translateY ?? 0,
+    useLegacyUvTransform: legacy,
+  };
+}

@@ -4,7 +4,7 @@ Private npm workspace for End User, Designer, the B2B portal and the order Lambd
 
 ## Build and validate
 
-Use Node 24 and npm 11, as used for v0.1.2. From this directory run
+Use Node 24 and npm 11, as used for v0.1.3. From this directory run
 
 ```sh
 npm ci
@@ -18,7 +18,8 @@ The build emits ESM, declarations, internal source maps and CommonJS root export
 | --- | --- |
 | `@hygp/texture-engine` | `EndUserSizes`, portal placement aliases, `endUserScale`, `planTexture`, `computeUV`, `designerGridUV` |
 | `@hygp/texture-engine/browser` | `create3x3GridSVG`, `buildCroppedSVG`, `rasterizeGrid`, `buildAdjustedCollarStripSVG`, `drawCollarStrip` |
-| `@hygp/viewer-react` | Fiber canvas profiles, webbing, materials, mesh lists, texture configuration and WebP capture |
+| `@hygp/viewer-react` | Fiber canvas profiles, PatternWebbing, hardware, stitches, decals, Designer scene preparation, materials and WebP capture |
+| `@hygp/buckle-svg/fabric` | Browser-only FabricCanvasService for engraving and webbing text. Requires the optional Fabric peer. |
 | `@hygp/viewer-react/collar` | `CollarScene` and `bindCollar` for a self-contained assembled model |
 | `@hygp/viewer-react/webgpu` | Experimental async renderer factory for Fiber 9 |
 | `@hygp/buckle-svg` | Lambda text preview, size table and proportional sizing for already validated SVG |

@@ -8,7 +8,7 @@ for (const name of readdirSync('packages')) {
     const outDir = root + '/dist' + (common ? '/cjs' : '');
     const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile).config;
     config.include = [root + '/src'];
-    if (common) config.exclude = [root + '/src/webgpu.ts'];
+    if (common) config.exclude = [root + '/src/webgpu.ts',root+'/src/fabric.ts'];
     else config.compilerOptions.moduleResolution = 'Bundler';
     const { options, fileNames } = ts.parseJsonConfigFileContent(
       config,

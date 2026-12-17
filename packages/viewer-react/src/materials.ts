@@ -70,3 +70,11 @@ export function createColorTexture(image: HTMLImageElement) {
   texture.generateMipmaps = false;
   return texture;
 }
+
+export function meshEnvironment(
+  mesh?: THREE.Mesh | null,
+): THREE.Texture | null {
+  return mesh?.material instanceof THREE.MeshStandardMaterial
+    ? mesh.material.envMap
+    : null;
+}

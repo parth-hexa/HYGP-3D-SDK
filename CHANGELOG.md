@@ -1,5 +1,11 @@
 # Releases
 
+## v0.1.3 - 2026-12-17
+
+- Moved End User hardware, harness materials, stitching, decals, webbing and texture generation into the SDK. Added Designer scene and sampler helpers.
+- Shared engraving slots and dimensions across Fabric and Lambda. Added an optional Fabric entry and Node-safe WebP layout helpers.
+- Removed superseded app components and converters. Existing crop and preview switches retain their defaults.
+
 ## v0.1.2 ? 2026-12-17
 
 First coordinated SDK tag. The four private packages use the same release number.

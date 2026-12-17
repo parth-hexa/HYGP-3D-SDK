@@ -1,4 +1,4 @@
-# v0.1.2 implementation decisions
+# v0.1.3 implementation decisions
 
 ## Reference and scope
 
@@ -6,10 +6,10 @@ The end-user app supplies the render settings, material constants, mesh spelling
 
 | Baseline | Integration and remaining host responsibilities |
 | --- | --- |
-| End User e61e763, React 19.2.4, Fiber 9.5.0, Three 0.182 | CanvasPanel and FloatingLeashPreview use ProductViewer. TextureUtils and GeneratedTextureService adapt loading and map creation. MeshManager reads the SDK lists. Design3DManager wraps SDK capture. MobX, product assembly, HDR selection, postprocessing, Fabric text, feature controls, checkout and uploads stay local. |
-| Designer fac10f1, React 18.3.1, Fiber 8.18, Three 0.176 | Canvas3D serves both viewer entries. MaterialManager and meshFilter consume SDK constants and factories. ProductStore owns load revisions and grid leases. PatternGridService adapts the selected product. Keep orthographic editing, thumbnail policy, model transforms, API bootstrap and save/reopen in the app. |
+| End User e61e763, React 19.2.4, Fiber 9.5.0, Three 0.182 | CanvasPanel and FloatingLeashPreview use ProductViewer. DesignHardware and DesignWebbing bind store values and CachedAssets to SDK components. MeshManager reads the SDK lists. Design3DManager wraps SDK capture. MobX, product assembly, HDR selection, postprocessing, font loading, feature controls, checkout and uploads stay local. |
+| Designer fac10f1, React 18.3.1, Fiber 8.18, Three 0.176 | Canvas3D serves both viewer entries. MaterialManager delegates to DesignerMaterials. The SDK prepares meshes and applies patterns. ProductStore owns load revisions and grid leases. PatternGridService adapts the selected product. Keep orthographic editing, thumbnail policy, model transforms, API bootstrap and save/reopen in the app. |
 | B2B portal 26def8c9, Next 16, React 19.2.4 | Orders uses pure placement and dynamically loads only the 2D draw adapter. My Custom Products uses SDK resizing and an optional client-only collar scene. IndexedDB, shop scope, proxy, 4-fetch/2-raster queues, 80-entry strip cache, remote preview polling and order actions stay local. |
-| Lambda 46d061e | engraving-svg.util re-exports the CommonJS-compatible SDK implementation. engraving-webp.util shares the dimensions. Sharp raster composition, 180-degree rotation, font aliases, routes, caching, storage and workers stay local. |
+| Lambda 46d061e | OrderService imports the CommonJS-compatible buckle root directly. engraving-webp.util uses SDK dimensions, fit and slot layout. Sharp raster composition, 180-degree rotation, font aliases, routes, caching, storage and workers stay local. |
 
 ## Compatibility choices
 
@@ -20,6 +20,12 @@ The end-user app supplies the render settings, material constants, mesh spelling
 5. Artwork widths 15/20/25/30 mm are separate from Lambda engraving areas. The portal keeps the source upload for 30 mm and saves the three derivatives atomically. `NEXT_PUBLIC_HYGP_STRICT_SVG=1` enables the restricted geometry validator before bank storage. It rejects CSS, references, scripts, external content and unsupported shapes. Keep it off until real templates are checked. The compatibility converter alone is a sizing tool and provides no sanitization. Lambda text preview retains the existing weighted fit, escaping, null semantics, fonts and cat mapping. Production machine output and Fabric replacement need separate verification.
 6. End User serializes order and download camera changes per manager. Check canvas, controls and fit mesh before accepting a capture. Restore the same camera on failure. Checkout still owns leash scene readiness. WebP uses quality 0.92 and centered contain at 512 px or 2000 px for download. Missing canvas, unsupported WebP and stale captures return null. The queue cannot detect an artwork-only change on an unchanged mesh. Keep checkout controls locked during capture.
 7. The current apps run WebGL. The isolated WebGPU factory waits for initialization, checks the real backend, rejects fallback in require mode and reports loss. It has no production caller. Test actual GPU readback, fallback and postprocessing before enabling it. The portal collar environment uses WebGL PMREM.
+
+## Ownership after removing app copies
+
+End User remains the visual reference. Its former EffectObj components and texture hooks now live as reusable viewer and texture APIs. Apps supply asset loaders, state, readiness callbacks and device limits. Keep the grid and raster operations in texture-engine and all Three sampler mutations in viewer-react. A cached source may be shared across meshes, so give each consumer isolated mutable maps. Include the crop mode, raster height and edge limit in generated texture cache keys.
+
+The optional Fabric entry keeps the browser dependency out of server imports and portal uploads. Fabric and Lambda use the same line slots, including the historical half-gap offset for one line. Each renderer still measures fonts in its own runtime. The portal imports sizing types directly. This migration does not change upload widths, production processing or existing preview flags.
 
 ## Verification and rollback
 

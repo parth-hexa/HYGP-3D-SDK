@@ -40,3 +40,10 @@ export function ProductViewer({
 
 export * from './profiles.js';
 export * from './BreakAwayObj.js';
+export * from './hardware.js';
+export * from './engraving.js';
+export * from './text.js';
+export * from './stitches.js';
+export * from './pattern.js';
+export * from './harness.js';
+export * from './designer.js';

@@ -42,6 +42,8 @@ test('standalone imports and client directive', () => {
       for (const [, dep] of readFileSync(dir + file, 'utf8').matchAll(
         /from ["']([^"']+)["']/g,
       )) {
+        if (name === 'buckle-svg' && file === 'fabric.js' && dep === 'fabric')
+          continue;
         if (!dep.startsWith('.'))
           assert.ok(
             name === 'viewer-react' &&
@@ -286,4 +288,76 @@ test('Designer embeds one source and nine references', () => {
   assert.equal(grid.svgDoc.querySelectorAll('use').length, 9);
   assert.equal(grid.svgDoc.querySelectorAll('image').length, 1);
   assert.equal(buildCroppedSVG(grid, 0.2, -0.5, 0.5, 2).height, 80);
+});
+
+test('end-user adapter distinguishes legacy meshes, identity and missing size', async () => {
+  const { resolveEndUserTransform: resolve } =
+    await import('@hygp/texture-engine');
+  assert.equal(resolve({ dataX: '[]' }), null);
+  const args = {
+    dataX: '{"collar":[{"size":"LG","scale":1}]}',
+    productKey: 'DOG_COLLAR',
+    currentSize: 'Large',
+  };
+  assert.equal(resolve(args).textureScale, 1.005);
+  assert.equal(
+    resolve({ ...args, useLegacyBandanaTransform: true }).useLegacyUvTransform,
+    true,
+  );
+});
+test('hardware profiles preserve leash and breakaway assignments', async () => {
+  const { hardwareFinish } = await import('@hygp/viewer-react');
+  assert.equal(hardwareFinish('Buckle', 'BREAKAWAY'), null);
+  assert.equal(hardwareFinish('Cat_Buckle', 'BREAKAWAY'), 'breakaway');
+  assert.equal(hardwareFinish('Tri_Glide', 'BREAKAWAY'), 'metal');
+  assert.equal(hardwareFinish('D_Ring', 'PLASTIC'), 'metal');
+  assert.equal(hardwareFinish('Buckle', 'PLASTIC'), 'plastic');
+});
+
+test('Fabric and Sharp share slots, including intentional blank lines', async () => {
+  const { webpDimensions, extractLines, engravingSlots } =
+    await import('@hygp/buckle-svg');
+  assert.equal(
+    webpDimensions({ sizeName: 'LG', productType: 'CAT_COLLAR' }).mappedSize,
+    'SM',
+  );
+  assert.equal(extractLines({ line1: 'one', line3: 'three' }).length, 3);
+  assert.deepEqual(engravingSlots(1, 1000, 40), [{ top: 160, height: 700 }]);
+  assert.deepEqual(engravingSlots(3, 1000, 40), [
+    { top: 0, height: 600 },
+    { top: 620, height: 180 },
+    { top: 820, height: 180 },
+  ]);
+  const { FabricCanvasService } = await import('@hygp/buckle-svg/fabric');
+  assert.ok(new FabricCanvasService());
+});
+test('sampler settings, engraving dimensions and Designer mesh filtering', async () => {
+  const { patternMap, engravingDimensions, prepareDesignerScene } =
+    await import('@hygp/viewer-react');
+  const map = patternMap({
+    image: { width: 100, height: 80 },
+    uv: { repeat: [0.8, 1], offset: [0, 0] },
+    centered: false,
+    mipmaps: false,
+  });
+  assert.equal(map.flipY, false);
+  assert.equal(map.generateMipmaps, false);
+  assert.equal(map.repeat.x, 0.8);
+  const mesh = new Mesh(new PlaneGeometry(3, 2));
+  mesh.name = 'Web';
+  assert.deepEqual(engravingDimensions(mesh, { width: 1, height: 1 }), {
+    width: 120,
+    height: 80,
+  });
+  const group = new Group();
+  group.add(mesh, new Mesh());
+  const result = await prepareDesignerScene(
+    group,
+    'dogCollar',
+    false,
+    true,
+    async () => null,
+  );
+  assert.equal(result.children.length, 1);
+  assert.equal(result.children[0].name, 'Web');
 });
