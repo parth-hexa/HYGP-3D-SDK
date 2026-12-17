@@ -59,3 +59,7 @@ One `Viewer` replaces the End User and Designer profiles. The End User and Desig
 - Asset names resolve against `assetBasePath` in the host ports.
 - Verification: tests/viewer.test.mjs covers flat meshes gating, default options, the import boundary, explicit placement against the dataX result, pattern session races, load tracker reports and the collar strip SVG fixture.
 - Rollback: pin `@hygp/viewer-react` 0.1.4 and its matching archives together. Do not mix 0.2.0 viewer with 0.1.x texture or buckle packages.
+
+## v0.2.1 shared lighting and material files
+
+The canonical files live in `packages/viewer-react/assets`. The SDK ships the original 18 files. The Node helper publishes the 13 referenced by the full viewer or the five needed by the static collar. Five legacy files remain in the package only. Update the helper and run the asset tests when changing a map. Generated host directories are ignored by Git. Deploy the generated public files with the app so each browser fetches only the maps it uses. Models, customer patterns and generated previews remain host responsibilities. For rollback restore the previous host config, public files and matching 0.2.0 archives together.

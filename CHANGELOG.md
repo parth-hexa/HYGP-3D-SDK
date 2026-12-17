@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.1 - 2026-12-17
+
+- Shared HDRs and texture maps now ship in `@hygp/viewer-react`. Run `copyViewerAssets` from the Node-only `@hygp/viewer-react/assets` entry during development and build. The default asset URL changes from `/assets/texture/texture` to `/hygp-viewer`. Explicit `assetBasePath` overrides still work.
+
 ## v0.2.0 - 2026-12-17
 
 - Breaking: removed the End User and Designer profiles and their `@hygp/viewer-react/end-user/*` and `@hygp/viewer-react/designer/*` exports. One `Viewer` in `@hygp/viewer-react/viewer` replaces them. Every feature in `ViewerOptions` is opt-in and defaults off.

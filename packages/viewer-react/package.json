@@ -1,16 +1,23 @@
 {
   "name": "@hygp/viewer-react",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "files": [
     "dist",
-    "profiles"
+    "profiles",
+    "assets",
+    "assets.cjs",
+    "assets.d.cts"
   ],
   "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./assets": {
+      "types": "./assets.d.cts",
+      "default": "./assets.cjs"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
@@ -64,9 +71,9 @@
     "@react-three/fiber": "^9",
     "@react-three/drei": "^10",
     "camera-controls": "^3",
-    "@hygp/texture-engine": "0.2.0",
-    "@hygp/buckle-svg": "0.2.0",
-    "@hygp/asset-cache": "0.2.0",
+    "@hygp/texture-engine": "0.2.1",
+    "@hygp/buckle-svg": "0.2.1",
+    "@hygp/asset-cache": "0.2.1",
     "mobx": "^6",
     "mobx-react-lite": "^4",
     "@react-three/postprocessing": "^3",

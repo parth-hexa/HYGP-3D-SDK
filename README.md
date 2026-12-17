@@ -1,6 +1,6 @@
 # HYGP rendering SDK
 
-Private npm workspace for the B2B portal, Designer, End User and the order Lambda. Version 0.2.0 ships one `Viewer`; the [decision record](docs/10-decisions.md) explains the opt-in features, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
+Private npm workspace for the B2B portal, Designer, End User and the order Lambda. Version 0.2.1 ships one `Viewer`; the [decision record](docs/10-decisions.md) explains the opt-in features, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
 
 ## Build and validate
 
@@ -22,6 +22,7 @@ The build emits ESM, declarations, internal source maps and CommonJS root export
 | `@hygp/viewer-react` | Root utilities: materials, pattern map, sampler and capture helpers |
 | `@hygp/buckle-svg/fabric` | Browser-only FabricCanvasService for engraving and webbing text. Requires the optional Fabric peer. |
 | `@hygp/viewer-react/collar` | `StaticCollar` (`CollarViewer`) and `validateCollarBinding` for a self-contained assembled model |
+| `@hygp/viewer-react/assets` | In Node build configuration call `copyViewerAssets("public")` before serving or building, or `copyViewerAssets("public", "collar")` for a static collar. Deploy the generated `public/hygp-viewer/` directory with other static files. |
 | `@hygp/viewer-react/viewer` | The single `Viewer`. Every feature in `ViewerOptions` is off by default. Supply stores and callbacks through `ViewerHostProvider`; set `assetBasePath` in the host ports for bare asset names. |
 | `@hygp/viewer-react/viewer/pattern` | Neutral pattern module: `PatternSession` (grids only; the viewer builds textures), `GridSVGResult`, `PatternPlacement`, `buildAdjustedCollarStripSVG`. No Fabric or buckle code. |
 | `@hygp/viewer-react/viewer/host` | Host types and `createViewerHost` for apps and static hosts. |
