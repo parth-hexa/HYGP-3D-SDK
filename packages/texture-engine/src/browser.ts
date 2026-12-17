@@ -242,12 +242,7 @@ export function buildAdjustedCollarStripSVG(
   return { dataUrl, height, svgString, width: stripWidth };
 }
 
-import {
-  computeUV,
-  designerGridUV,
-  endUserScale,
-  type TextureTransformResult,
-} from './index.js';
+import { computeUV, type TextureTransformResult } from './index.js';
 function blobToDataURL(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -351,8 +346,14 @@ export async function gridFromImage(image: unknown, url: string) {
   return create3x3GridSVG(embedded, img.width, img.height, url);
 }
 
+/** Fields read by renderPattern, buildCroppedSVG and rasterizeGrid. */
+export type PatternGridInput = Pick<
+  GridSVGData,
+  'svgString' | 'width' | 'height' | 'oWidth' | 'oHeight' | 'svgDoc'
+>;
+
 export async function renderPattern(
-  grid: GridSVGData,
+  grid: PatternGridInput,
   transform: TextureTransformResult,
   product: string | undefined,
   rasterHeight: number,
@@ -378,38 +379,6 @@ export async function renderPattern(
     centered: false,
     mipmaps: false,
   };
-}
-
-export function designerPlacement(
-  grid: { width: number; height: number },
-  placement: PatternStripPlacement,
-  legacy: boolean,
-) {
-  return legacy
-    ? computeUV(
-        grid,
-        placement.scale,
-        placement.translateX,
-        placement.translateY,
-        true,
-      )
-    : designerGridUV(grid, placement);
-}
-export function renderDesignerCollar(
-  grid: DesignerGrid,
-  placement: PatternStripPlacement,
-) {
-  return renderPattern(
-    { ...grid, sourceUrl: grid.dataUrl },
-    {
-      ...placement,
-      textureScale: endUserScale(placement.scale),
-      useLegacyUvTransform: false,
-    },
-    'DOG_COLLAR',
-    500,
-    4096,
-  );
 }
 
 export type DesignerGrid = Omit<GridSVGData, 'sourceUrl'> & { dataUrl: string };

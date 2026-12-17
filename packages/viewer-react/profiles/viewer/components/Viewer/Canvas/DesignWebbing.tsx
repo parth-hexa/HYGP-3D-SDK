@@ -1,0 +1,215 @@
+import type {
+  PatternSelection,
+  PatternStripPlacement,
+} from '@hygp/texture-engine';
+import type { PatternGridInput } from '@hygp/texture-engine/browser';
+import {
+  meshEnvironment,
+  type MeshName,
+  PatternWebbing,
+  type WebbingProps,
+} from '@hygp/viewer-react';
+import { observer } from 'mobx-react-lite';
+import { useCallback, useMemo } from 'react';
+import * as THREE from 'three';
+
+import { useMainContext, useViewerEventSink } from '../../../host';
+import { useMyHdr } from '../../../hooks/useMyHdr';
+import { useMyTexture } from '../../../hooks/useMyTexture';
+import { loadPatternMap } from './patternMap';
+
+interface BindingProps
+  extends
+    PatternSelection,
+    Pick<WebbingProps, 'mesh' | 'side' | 'normalRepeat'> {
+  texturePath?: string | null;
+  /** Ready strip grid. Used instead of the image grid when set. */
+  grid?: PatternGridInput | null;
+  /** Explicit placement. When set, dataX and currentSize are not read. */
+  placement?: PatternStripPlacement | null;
+  loadDependencyKey: string;
+  envMap?: THREE.Texture | null;
+  normalMapPath?: string;
+  rasterHeight?: number;
+  onTextureReadyChange?: (ready: boolean) => void;
+  showLoadingIndicator?: boolean;
+  /** Receives the bound pattern map, or null. Fired once per webbing mesh. */
+  onBound?: (map: THREE.Texture | null) => void;
+}
+
+// Translate host cache and load-session events into the viewer contract.
+export function PatternBinding({
+  texturePath = null,
+  grid = null,
+  placement = null,
+  dataX = null,
+  currentSize = null,
+  productKey,
+  useLegacyBandanaTransform,
+  useLegacyHarnessTransform,
+  loadDependencyKey,
+  envMap,
+  normalMapPath = 'webbingNormal.webp',
+  rasterHeight = 500,
+  onTextureReadyChange,
+  showLoadingIndicator = true,
+  onBound,
+  mesh,
+  side,
+  normalRepeat,
+}: BindingProps) {
+  const { uiManager } = useMainContext();
+  const hdr = useMyHdr('white1.hdr', {
+    trackLoading: false,
+    reportAs: 'materialHdr',
+  });
+  const normalMap = useMyTexture(normalMapPath, { trackLoading: false });
+  // Only the primitive fields drive loading, so a new placement object with the
+  // same values does not rebuild the map.
+  const scale = placement?.scale;
+  const translateX = placement?.translateX;
+  const translateY = placement?.translateY;
+  const explicitPlacement = useMemo<PatternStripPlacement | null>(
+    () =>
+      scale === undefined || translateX === undefined || translateY === undefined
+        ? null
+        : { scale, translateX, translateY },
+    [scale, translateX, translateY],
+  );
+  const explicit = explicitPlacement !== null;
+  const begin = useCallback(() => {
+    uiManager.markRenderSessionPhaseStarted(loadDependencyKey, 'texture');
+    const session = uiManager.beginProduct3DLoad(loadDependencyKey);
+    return (current: boolean) => {
+      uiManager.finishProduct3DLoad(session, current);
+      if (current)
+        uiManager.completeRenderSessionPhase(loadDependencyKey, 'texture');
+    };
+  }, [uiManager, loadDependencyKey]);
+  const onReady = useCallback(
+    (ready: boolean) => {
+      onTextureReadyChange?.(ready);
+      // Explicit placements do not drive the canvas loader.
+      if (showLoadingIndicator && !explicit) uiManager.setCanvasLoader(!ready);
+    },
+    [explicit, onTextureReadyChange, showLoadingIndicator, uiManager],
+  );
+  const load = useCallback(
+    (maxEdge: number) =>
+      loadPatternMap({
+        texturePath,
+        grid,
+        placement: explicitPlacement,
+        dataX,
+        currentSize,
+        productKey,
+        useLegacyBandanaTransform,
+        useLegacyHarnessTransform,
+        rasterHeight,
+        maxEdge,
+      }),
+    [
+      texturePath,
+      grid,
+      explicitPlacement,
+      dataX,
+      currentSize,
+      productKey,
+      useLegacyBandanaTransform,
+      useLegacyHarnessTransform,
+      rasterHeight,
+    ],
+  );
+  return (
+    <PatternWebbing
+      mesh={mesh}
+      side={side}
+      normalRepeat={normalRepeat}
+      load={load}
+      ownsSource={explicit}
+      normalMap={normalMap}
+      envMap={envMap ?? hdr}
+      begin={showLoadingIndicator ? begin : undefined}
+      onReady={onReady}
+      onBound={onBound}
+    />
+  );
+}
+
+interface DesignWebbingProps {
+  texturedName: MeshName;
+  side?: boolean;
+  normalMapPath?: string | undefined;
+  normalRepeat?: [number, number] | undefined;
+  rasterHeight?: number | undefined;
+  useLegacyBandanaTransform?: boolean | undefined;
+  useLegacyHarnessTransform?: boolean | undefined;
+}
+
+const DesignWebbing = observer(
+  ({
+    texturedName,
+    side = false,
+    normalMapPath,
+    normalRepeat,
+    rasterHeight,
+    useLegacyBandanaTransform,
+    useLegacyHarnessTransform,
+  }: DesignWebbingProps) => {
+    const { designManager, design3DManager } = useMainContext();
+    const sink = useViewerEventSink();
+    const { productManager } = designManager;
+    const { meshManager } = design3DManager;
+    const onBound = useCallback(
+      (map: THREE.Texture | null) => sink.patternBound(map),
+      [sink],
+    );
+
+    const webMesh = meshManager.webMeshes.get(texturedName);
+    const textureManager = productManager.textureManager;
+    const selectedPattern = textureManager.selectedPattern;
+    const texturePath = selectedPattern?.pngImage ?? null;
+    const grid = selectedPattern?.grid ?? null;
+    const placement = selectedPattern?.placement ?? null;
+    const dataX = selectedPattern?.dataX ?? null;
+    const currentSize = productManager.sizeManager.selectedSizeData?.size ?? null;
+    const productKey = productManager.productId;
+    const buckleMaterial = productManager.buckleManager.material;
+    // Must match the render-session key used by useModel (the model URL) so the
+    // model phase and the texture phase resolve the same session. Falls back to
+    // product+material only if no model is resolvable.
+    const loadDependencyKey =
+      productManager.activeModelUrl ?? `${productKey}:${buckleMaterial}`;
+
+    // An explicit placement needs a grid or image. dataX needs an image and a size.
+    const usable = placement
+      ? Boolean(grid || texturePath)
+      : Boolean(texturePath && dataX && currentSize);
+    if (!webMesh || (!usable && !textureManager.showPlainWebbing)) return null;
+
+    // Without a usable pattern the webbing is plain: every source is null, so
+    // load resolves null and no colour map is bound.
+    return (
+      <PatternBinding
+        mesh={webMesh}
+        texturePath={usable ? texturePath : null}
+        grid={usable ? grid : null}
+        placement={usable ? placement : null}
+        dataX={usable && !placement ? dataX : null}
+        currentSize={usable && !placement ? currentSize : null}
+        productKey={productKey}
+        loadDependencyKey={loadDependencyKey}
+        envMap={meshEnvironment(webMesh)}
+        side={side ? THREE.DoubleSide : THREE.FrontSide}
+        normalMapPath={normalMapPath}
+        normalRepeat={normalRepeat}
+        rasterHeight={rasterHeight}
+        useLegacyBandanaTransform={useLegacyBandanaTransform}
+        useLegacyHarnessTransform={useLegacyHarnessTransform}
+        onBound={onBound}
+      />
+    );
+  },
+);
+
+export default DesignWebbing;

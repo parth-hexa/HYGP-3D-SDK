@@ -11,7 +11,7 @@ export * from './Webbing.js';
 export * from './useMaterialConfig.js';
 
 export type ProductViewerProps = Omit<ComponentProps<typeof Canvas>, 'gl'> & {
-  profile?: 'end-user' | 'designer' | 'leash';
+  profile?: 'end-user' | 'leash';
 };
 
 // Keep host scene children inside their original Fiber root and context bridge.
@@ -27,12 +27,8 @@ export function ProductViewer({
         outputColorSpace: SRGBColorSpace,
         toneMapping: LinearToneMapping,
         toneMappingExposure: 1.2,
-        ...(profile === 'designer'
-          ? { logarithmicDepthBuffer: !props.orthographic }
-          : {
-              preserveDrawingBuffer: true,
-              ...(profile === 'leash' ? { alpha: true } : {}),
-            }),
+        preserveDrawingBuffer: true,
+        ...(profile === 'leash' ? { alpha: true } : {}),
       }}
     />
   );
@@ -46,4 +42,3 @@ export * from './text.js';
 export * from './stitches.js';
 export * from './pattern.js';
 export * from './harness.js';
-export * from './designer.js';

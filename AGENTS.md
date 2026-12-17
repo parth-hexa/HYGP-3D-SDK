@@ -14,8 +14,8 @@ Start with [README](README.md) and [decisions](docs/10-decisions.md). Treat [01-
 
 ## Source ownership
 
-- Inspect viewer-react hardware, harness, engraving, stitches, text, pattern and designer modules before changing a profile. Do not restore EffectObj, local material factories or texture transform hooks.
-- packages/viewer-react/profiles/{end-user,designer} holds each app's scenes, loaders, cameras, preload hooks and 3D managers. Each app supplies its stores and callbacks once through src/viewerBindings.ts, typed by the profile's host.ts. Never import app code from a profile.
+- Inspect viewer-react hardware, harness, stitches, pattern and engraving modules before changing the viewer. Do not restore EffectObj, local material factories or texture transform hooks.
+- packages/viewer-react/profiles/viewer is the only viewer profile. Features are opt-in through ViewerOptions and default off. Only profiles/viewer/engraving may import fabric or @hygp/buckle-svg; tests/viewer.test.mjs walks the core import graph. Apps supply stores and callbacks once through the host typed by host.ts. Never import app code from a profile.
 - The build compiles profiles to dist/profiles. Package exports point types at the TypeScript and import at the JavaScript. Keep it that way. Raw TypeScript enums break Vite dev servers while production builds still pass. The SDK build does not type-check profiles, so run tsc in both Vite apps after a profile change.
 - Put placement and grid logic in texture-engine. Test changes with both crop profiles. Keep the optional Fabric peer behind @hygp/buckle-svg/fabric. Designer size matching, slider units and strip crops live in texture-engine/src/designer.ts. Saved designs depend on their rounding. Use the buckle root for Node-safe dimensions, fitting and slot logic. Run both engraving suites after layout changes.
 - Replace superseded vendor archives when updating the four hosts. Keep prior versions available through Git history.

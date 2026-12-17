@@ -1,5 +1,17 @@
 # Releases
 
+## v0.2.0 - 2026-12-17
+
+- Breaking: removed the End User and Designer profiles and their `@hygp/viewer-react/end-user/*` and `@hygp/viewer-react/designer/*` exports. One `Viewer` in `@hygp/viewer-react/viewer` replaces them. Every feature in `ViewerOptions` is opt-in and defaults off.
+- Added exports `@hygp/viewer-react/viewer`, `/viewer/pattern`, `/viewer/host` and `/viewer/engraving`. Engraving is the only module that imports Fabric and `@hygp/buckle-svg`.
+- Added `assetBasePath` in the host ports. Bare asset names resolve against it.
+- Added static collar props on `StaticCollar` (`modelUrl`, `textureUrl`, `material`, `color`, `fallback`, `onError`) for hosts that show one assembled collar.
+- Moved the pattern session into `viewer/pattern`. `PatternSession.load(url, version, current)` holds the grid only and resolves false when superseded. The session no longer builds or disposes textures.
+- `flatPattern` is a `Viewer` prop, not a viewer option. `DEFAULT_VIEWER_OPTIONS` has five flags.
+- Loading reports: each `Viewer` tracks glb, hdr, materialHdr and materials through `onLoading`. The 3D viewer also reports to `host.loading`; the flat canvas reports only to `onLoading` and does not report on placement changes. A failed model ends every kind.
+- Removed `bindCollar`. `validateCollarBinding` rejects missing, duplicate, UV-less and array-material collar parts.
+- Peers: React and React DOM ^19, Three 0.182.x, Fiber ^9, Drei ^10, camera-controls ^3. Package versions and inter-package pins are 0.2.0.
+
 ## v0.1.4 - unreleased
 
 - Moved the remaining End User and Designer scenes, cameras, GLTF, HDR and texture loaders, preload hooks and 3D managers into `viewer-react/profiles`. Apps connect their stores through `bindViewer`.

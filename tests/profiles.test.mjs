@@ -8,7 +8,7 @@ const profile = (path) =>
   import('../packages/viewer-react/dist/profiles/' + path);
 
 test('asset loaders share concurrent work and retry after a failure', async (t) => {
-  const { CachedAssets } = await profile('end-user/loaders/CachedAssets.js');
+  const { CachedAssets } = await profile('viewer/loaders/CachedAssets.js');
   for (const [Loader, load, get, status] of [
     [TextureLoader, 'loadTexture', 'getTexture', 'getTextureStatus'],
     [HDRLoader, 'loadHdr', 'getHdr', 'getHdrStatus'],
@@ -45,7 +45,7 @@ test('asset loaders share concurrent work and retry after a failure', async (t) 
 });
 
 test('blob textures stay out of the shared cache', async (t) => {
-  const { CachedAssets } = await profile('end-user/loaders/CachedAssets.js');
+  const { CachedAssets } = await profile('viewer/loaders/CachedAssets.js');
   t.mock.method(TextureLoader.prototype, 'loadAsync', async () => new Texture());
   const [a, b] = await Promise.all([
     CachedAssets.loadTexture('blob:synthetic'),
@@ -57,9 +57,7 @@ test('blob textures stay out of the shared cache', async (t) => {
 
 // A raw TypeScript enum here breaks every Vite dev server.
 test('catalogs expose their enums as plain JavaScript', async () => {
-  const endUser = await profile('end-user/catalog.js');
-  const designer = await profile('designer/catalog.js');
+  const endUser = await profile('viewer/catalog.js');
   assert.equal(endUser.ProductType.DOG_COLLAR, 'DOG_COLLAR');
   assert.equal(endUser.Feature.SIZE, 'SIZE');
-  assert.equal(designer.ProductType.DOG_COLLAR, 'dogCollar');
 });

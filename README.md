@@ -1,6 +1,6 @@
 # HYGP rendering SDK
 
-Private npm workspace for End User, Designer, the B2B portal and the order Lambda. The [decision record](docs/10-decisions.md) explains the compatibility profiles, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
+Private npm workspace for the B2B portal, Designer, End User and the order Lambda. Version 0.2.0 ships one `Viewer`; the [decision record](docs/10-decisions.md) explains the opt-in features, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
 
 ## Build and validate
 
@@ -19,10 +19,13 @@ The build emits ESM, declarations, internal source maps and CommonJS root export
 | `@hygp/texture-engine` | `EndUserSizes`, portal placement aliases, `endUserScale`, `planTexture`, `computeUV`, `designerGridUV`, Designer size matching, slider units and crops |
 | `@hygp/texture-engine/strips` | `createStripCache`, the bounded portal strip queue and cache |
 | `@hygp/texture-engine/browser` | `create3x3GridSVG`, `buildCroppedSVG`, `rasterizeGrid`, `buildAdjustedCollarStripSVG`, `drawCollarStrip` |
-| `@hygp/viewer-react` | Fiber canvas profiles, PatternWebbing, hardware, stitches, decals, Designer scene preparation, materials and WebP capture |
+| `@hygp/viewer-react` | Root utilities: materials, pattern map, sampler and capture helpers |
 | `@hygp/buckle-svg/fabric` | Browser-only FabricCanvasService for engraving and webbing text. Requires the optional Fabric peer. |
-| `@hygp/viewer-react/collar` | `CollarViewer`, `CollarScene` and `bindCollar` for a self-contained assembled model |
-| `@hygp/viewer-react/end-user/*`, `@hygp/viewer-react/designer/*` | App profiles with scenes, loaders and 3D managers. Call `bindViewer` from `host` before rendering. |
+| `@hygp/viewer-react/collar` | `StaticCollar` (`CollarViewer`) and `validateCollarBinding` for a self-contained assembled model |
+| `@hygp/viewer-react/viewer` | The single `Viewer`. Every feature in `ViewerOptions` is off by default. Supply stores and callbacks through `ViewerHostProvider`; set `assetBasePath` in the host ports for bare asset names. |
+| `@hygp/viewer-react/viewer/pattern` | Neutral pattern module: `PatternSession` (grids only; the viewer builds textures), `GridSVGResult`, `PatternPlacement`, `buildAdjustedCollarStripSVG`. No Fabric or buckle code. |
+| `@hygp/viewer-react/viewer/host` | Host types and `createViewerHost` for apps and static hosts. |
+| `@hygp/viewer-react/viewer/engraving` | Optional engraving and webbing text feature. Imports Fabric and `@hygp/buckle-svg`; the core viewer does not. |
 | `@hygp/viewer-react/webgpu` | Experimental async renderer factory for Fiber 9 |
 | `@hygp/buckle-svg` | Lambda text preview, size table and proportional sizing for already validated SVG |
 | `@hygp/buckle-svg/browser` | `generateArtworkSet` for restricted static SVG geometry |

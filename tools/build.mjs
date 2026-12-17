@@ -49,9 +49,24 @@ for (const name of readdirSync('packages')) {
   }
 }
 
-// Host profiles depend on types each app supplies, so the apps type-check the
-// TypeScript. Ship JavaScript to run: Vite's dependency scan cannot read enums
-// or other TypeScript exports from a package.
+// Profiles are type-checked here against tsconfig.profile.json. They are also
+// shipped as JavaScript: Vite's dependency scan cannot read enums or other
+// TypeScript exports from a package.
+const profileConfig = ts.readConfigFile('tsconfig.profile.json', ts.sys.readFile);
+if (profileConfig.error) throw Error(ts.flattenDiagnosticMessageText(profileConfig.error.messageText, '\n'));
+const profileProject = ts.parseJsonConfigFileContent(profileConfig.config, ts.sys, '.');
+const profileDiagnostics = ts.getPreEmitDiagnostics(
+  ts.createProgram(profileProject.fileNames, profileProject.options),
+);
+if (profileDiagnostics.length)
+  throw Error(
+    ts.formatDiagnostics(profileDiagnostics, {
+      getCanonicalFileName: (x) => x,
+      getCurrentDirectory: process.cwd,
+      getNewLine: () => String.fromCharCode(10),
+    }),
+  );
+
 const profiles = 'packages/viewer-react/profiles';
 for (const entry of readdirSync(profiles, {
   recursive: true,

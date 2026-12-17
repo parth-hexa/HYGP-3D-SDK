@@ -1,6 +1,6 @@
-# v0.1.4 implementation decisions
+# Rendering implementation decisions
 
-## Reference and scope
+## Historical baseline through v0.1.4
 
 The end-user app supplies the render settings, material constants, mesh spellings, camera poses, UV transforms, size fallbacks and crop math. A source comparison found differences in placement, mesh filtering, engraving and output format. Keep the host-specific decisions below until the comparison fixtures in [09](09-tests.md) pass.
 
@@ -11,10 +11,10 @@ The end-user app supplies the render settings, material constants, mesh spelling
 | B2B portal 26def8c9, Next 16, React 19.2.4 | Orders uses pure placement and dynamically loads only the 2D draw adapter. My Custom Products uses SDK resizing and an optional client-only collar scene. IndexedDB, shop scope, proxy, 4-fetch/2-raster queues, 80-entry strip cache, remote preview polling and order actions stay local. |
 | Lambda 46d061e | OrderService imports the CommonJS-compatible buckle root directly. engraving-webp.util uses SDK dimensions, fit and slot layout. Sharp raster composition, 180-degree rotation, font aliases, routes, caching, storage and workers stay local. |
 
-## Compatibility choices
+## Historical compatibility choices through v0.1.4
 
 1. Use each host's React, Fiber and Three as peers. Keep the tested React 18/Fiber 8 and React 19/Fiber 9 pairings together. The API composes the existing scene inside one canvas. This avoids a second renderer, MobX dependency or a simultaneous Designer React upgrade. Both apps use antialiasing, linear tone mapping, sRGB and exposure 1.2. Designer keeps perspective logarithmic depth. End User keeps its drawing buffer and the separate transparent leash profile.
-2. End User uses nine embedded images. Designer preserves a single definition and nine references. Crop the cloned SVG root so simultaneous calls cannot change one another's viewBox. Coordinates remain fractional. End User uses 1.005 for nonlegacy identity, a 500 px default raster height and a 4096 px ceiling subject to device limits. Harness and bandana legacy transforms use the centered pivot. Designer collar defaults to its original full-grid sampler. Set `VITE_HYGP_END_USER_CROP=1` at build time to evaluate the end-user crop on Designer collars. This changes preview generation only. Saved scale and offsets keep their original units.
+2. End User uses nine embedded images. Designer preserves a single definition and nine references. Crop the cloned SVG root so simultaneous calls cannot change one another's viewBox. Coordinates remain fractional. End User uses 1.005 for nonlegacy identity, a 500 px default raster height and a 4096 px ceiling subject to device limits. Harness and bandana legacy transforms use the centered pivot. Designer previously defaulted to a full-grid sampler. Version 0.2.0 removes that option. Saved scale and offsets keep their original units.
 3. Designer uses one AssetCache per ProductStore with shop and pattern identity in the version, plus the full URL. The active grid owns a lease and stale work releases its lease. Zero idle retention revokes the URL after its last release. The decoded texture source is weakly keyed by grid. Mutable samplers are cloned per request. Keep existing host caches elsewhere. Callers must invalidate same-URL replacements or supply a new revision.
 4. Portal Orders identifies existing wide strips at aspect 2.5 and uses signed Y modulo two. It keeps the raw fallback when processing fails, including over-budget canvases. No renderer is imported by the Orders adapter. For My Custom Products set `NEXT_PUBLIC_HYGP_COLLAR_3D=1`, `NEXT_PUBLIC_HYGP_COLLAR_PREVIEW_SIZE` and the matching `NEXT_PUBLIC_HYGP_METAL_COLLAR_GLB` or `NEXT_PUBLIC_HYGP_PLASTIC_COLLAR_GLB` only after model approval. These public build settings must identify a single preview size and self-contained GLBs. Never put credentials in them. No approved mapping was available here. Use the last selected material and color only for display. Require a unique Web with UVs and a Buckle. The optional scene uses room lighting and orbit controls. It supports finished repeat tiles. Keep the flat card for missing inputs, unsupported fits, inside labels, file or standard marks, unsupported models and render errors. Selection and persistence continue unchanged.
 5. Artwork widths 15/20/25/30 mm are separate from Lambda engraving areas. The portal keeps the source upload for 30 mm and saves the three derivatives atomically. `NEXT_PUBLIC_HYGP_STRICT_SVG=1` enables the restricted geometry validator before bank storage. It rejects CSS, references, scripts, external content and unsupported shapes. Keep it off until real templates are checked. The compatibility converter alone is a sizing tool and provides no sanitization. Lambda text preview retains the existing weighted fit, escaping, null semantics, fonts and cat mapping. Production machine output and Fabric replacement need separate verification.
@@ -44,3 +44,18 @@ The Node suite checks import boundaries, dimensions, crop isolation, Designer re
 Outstanding evidence includes real authorized GLBs, reference screenshots and approved thresholds, WebGPU hardware and loss testing, browser memory and network traces, mobile interaction, saving and reopening real designs, checkout and bulk captures, packaged Lambda cold start and physical importer approval. The full revisioned viewer ref, inner-surface rendering, GPU cache graph, independent production artwork exporter and Fabric parity remain open in [08](08-plan.md).
 
 Roll back optional behavior by removing the corresponding build setting and rebuilding. For a shared package regression revert the affected host adapter and its lockfile, package manifest and vendor archives together or redeploy the prior app build. No schema migration, queue replay or cross-app deployment is required.
+
+## v0.2.0 single viewer
+
+One `Viewer` replaces the End User and Designer profiles. The End User and Designer profile folders, their `./end-user/*` and `./designer/*` exports, and their subpaths are removed. This is a breaking change for apps that imported them.
+
+- Designer and End User use React 19, Fiber 9, drei 10 and Three 0.182. Both use End User camera framing, harness dragging and pattern cropping. Designer leaves intro rotation, the gesture hint and the size guide disabled.
+- Designer passes the original placement to the viewer. For example, a saved scale of 2.5 renders at 2 in both views. Moving the pattern preserves the saved scale of 2.5. Slider units, thumbnail generation and save APIs stay unchanged. The Designer product-store transform tests cover the save path and the SDK explicit placement tests cover the crop.
+- Features are opt-in. `DEFAULT_VIEWER_OPTIONS` turns every feature off, so `<Viewer />` renders a plain framed, draggable model.
+- Engraving and webbing text live in `viewer/engraving`, the only module that imports Fabric and `@hygp/buckle-svg`. The core graph does not reach it; tests/viewer.test.mjs enforces this.
+- `viewer/pattern` is neutral. It holds `PatternSession`, which keeps one grid lease with revision checks. The viewer builds the strip texture, so the session has no texture or update method.
+- `flatPattern` is a `Viewer` prop. Loading rules: each Viewer has one load tracker. Every waiting loader holds its kind until its load ends. `materials` opens at a model URL change and closes once its meshes mount. A failed model ends every kind. Placement changes report nothing.
+- `collar` (`StaticCollar`) shows one assembled collar and one repeat tile through a static host. It has no app stores.
+- Asset names resolve against `assetBasePath` in the host ports.
+- Verification: tests/viewer.test.mjs covers flat meshes gating, default options, the import boundary, explicit placement against the dataX result, pattern session races, load tracker reports and the collar strip SVG fixture.
+- Rollback: pin `@hygp/viewer-react` 0.1.4 and its matching archives together. Do not mix 0.2.0 viewer with 0.1.x texture or buckle packages.

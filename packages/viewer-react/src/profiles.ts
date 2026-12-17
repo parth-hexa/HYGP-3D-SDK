@@ -96,56 +96,20 @@ export type ProductMeshNameMap = {
   ]: (typeof visibleMeshNamesByProductType)[K][number];
 };
 
-export const designerMeshes = {
-  dogCollar: {
-    orthographic2D: [
-      'Red',
-      'Yellow',
-      'Green',
-      'greenplane',
-      'yellowplane',
-      'redplane',
-    ],
-    perspective3D: [
-      'Buckle',
-      'Cat_Buckle',
-      'Web',
-      'D_Ring',
-      'Tri_Glide',
-      'Stiches',
-      'Glass',
-    ],
-  },
-  harness: {
-    perspective3D: [
-      'base1',
-      'base1Part',
-      'base2',
-      'bottom',
-      'dLink',
-      'aLink',
-      'triGlide1',
-      'triGlide2',
-      'buckle1',
-      'buckle2',
-      'glass',
-      'belts',
-    ],
-  },
-  bandana: {
-    perspective3D: ['Base', 'Stitches'],
-  },
-} as const;
+// Flat artwork meshes shown in the pattern-only (orthographic) view.
+export const flatPatternMeshNames = [
+  'Red',
+  'Yellow',
+  'Green',
+  'greenplane',
+  'yellowplane',
+  'redplane',
+] as const;
 
-export function designerMeshNames(
-  product: keyof typeof designerMeshes,
-  orthographic: boolean,
-): readonly string[] {
-  const profile = designerMeshes[product];
-  if (!profile) return [];
-  return orthographic
-    ? 'orthographic2D' in profile
-      ? profile.orthographic2D
-      : []
-    : profile.perspective3D;
+export type FlatPatternMeshName = (typeof flatPatternMeshNames)[number];
+
+export function isFlatPatternMeshName(
+  name: string,
+): name is FlatPatternMeshName {
+  return (flatPatternMeshNames as readonly string[]).includes(name);
 }

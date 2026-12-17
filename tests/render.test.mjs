@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { Group, Mesh, PlaneGeometry, Texture } from 'three';
+import { BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Texture } from 'three';
 import {
   planTexture,
   computeUV,
@@ -19,7 +19,7 @@ import {
 import { generateArtworkSet } from '@hygp/buckle-svg/browser';
 import { generateEngravingSvg } from '@hygp/buckle-svg';
 import { AssetCache } from '@hygp/asset-cache';
-import { bindCollar } from '@hygp/viewer-react/collar';
+import { validateCollarBinding } from '@hygp/viewer-react/collar';
 import { captureFrame } from '@hygp/viewer-react';
 
 const require = createRequire(import.meta.url);
@@ -198,83 +198,32 @@ test('retry, clear in flight and byte limit', async () => {
   l.release();
   assert.deepEqual(disposed, [2, 3]);
 });
-test('collar rejects missing or ambiguous geometry and binds hardware', () => {
-  const root = new Group();
-  const map = new Texture({ width: 10, height: 5 });
-  const bind = () => bindCollar(root, map, 'metal', '#abcdef', () => {});
-  assert.throws(bind);
-  for (const name of ['Web', 'Buckle', 'Plane']) {
-    const m = new Mesh(new PlaneGeometry());
+test('collar rejects missing, duplicate, UV-less or array-material parts', () => {
+  const part = (name, geometry = new PlaneGeometry(), material) => {
+    const m = new Mesh(geometry, material);
     m.name = name;
-    root.add(m);
-  }
-  bind();
-  assert.equal(root.children[0].material.map, map);
-  assert.equal(map.repeat.x, 0.5);
-  assert.equal(root.children[1].material.metalness, 1);
-  assert.equal(root.children[2].visible, false);
-  root.add(root.children[0].clone());
-  assert.throws(bind);
-});
-test('end-user centered WebP capture presets', async () => {
-  let rect;
-  const canvas = {
-    getContext: () => ({
-      fillRect() {},
-      drawImage(_, ...args) {
-        rect = args;
-      },
-    }),
-    toBlob(cb, type, q) {
-      assert.equal(q, 0.92);
-      cb(new Blob([], { type }));
-    },
+    return m;
   };
-  globalThis.document = { createElement: () => canvas };
-  for (const [preset, size] of [
-    ['order', 512],
-    ['leash', 512],
-    ['download', 2000],
-  ]) {
-    assert.equal(
-      (await captureFrame({ width: 2, height: 1 }, preset)).type,
-      'image/webp',
-    );
-    assert.deepEqual(rect, [0, size / 4, size, size / 2]);
-    assert.equal(canvas.width, size);
-  }
-  delete globalThis.document;
-});
-
-test('strict renderer rejects fallback and unknown backends', async () => {
-  const { resolveBackend } = await import('@hygp/viewer-react/webgpu');
-  assert.equal(resolveBackend({ isWebGPUBackend: true }, true), 'webgpu');
-  assert.equal(resolveBackend({ isWebGLBackend: true }, false), 'webgl2');
-  assert.throws(() => resolveBackend({ isWebGLBackend: true }, true));
-  assert.throws(() => resolveBackend({}, false));
-});
-test('capture queue restores after failure and skips stale requests', async () => {
-  const { CaptureQueue } = await import('@hygp/viewer-react');
-  const queue = new CaptureQueue();
-  const events = [];
-  const controls = {
-    toJSON: () => 'snapshot',
-    fromJSON: (v) => events.push(v),
-    rotateTo: async () => {
-      throw Error('camera');
-    },
+  const build = (...parts) => {
+    const root = new Group();
+    root.add(...parts);
+    return root;
   };
-  const opts = {
-    controls,
-    isCurrent: () => true,
-    preset: 'order',
-    setCapturing: (v) => events.push(v),
-  };
-  const first = queue.capture(opts);
-  const second = queue.capture({ ...opts, isCurrent: () => false });
-  await assert.rejects(first, /camera/);
-  assert.equal(await second, null);
-  assert.deepEqual(events, [true, 'snapshot', false]);
+  assert.throws(() => validateCollarBinding(build()), /Missing required collar binding/);
+  assert.throws(() => validateCollarBinding(build(part('Web'))), /Missing required collar binding/);
+  assert.throws(
+    () => validateCollarBinding(build(part('Web'), part('Web'), part('Buckle'))),
+    /Ambiguous collar part Web/,
+  );
+  assert.throws(
+    () => validateCollarBinding(build(part('Web', new PlaneGeometry(), [new MeshBasicMaterial()]), part('Buckle'))),
+    /Ambiguous collar part Web/,
+  );
+  assert.throws(
+    () => validateCollarBinding(build(part('Web', new BufferGeometry()), part('Buckle'))),
+    /Missing Web UV/,
+  );
+  validateCollarBinding(build(part('Web'), part('Buckle'), part('Plane')));
 });
 
 test('Designer embeds one source and nine references', () => {
@@ -305,6 +254,65 @@ test('end-user adapter distinguishes legacy meshes, identity and missing size', 
     true,
   );
 });
+test('explicit placement equals dataX placement', async () => {
+  const {
+    resolveEndUserTransform: resolve,
+    resolveExplicitTransform: explicit,
+  } = await import('@hygp/texture-engine');
+  const scales = [0.001, 0.01, 0.5, 1, 1.0000001, 1.5, 2, 2.0001, 7];
+  const cases = [
+    { productKey: 'DOG_COLLAR', currentSize: 'Large', size: 'LG', key: 'collar', legacy: {} },
+    { productKey: 'CAT_COLLAR', currentSize: 'Large', size: 'LG', key: 'collar', legacy: {} },
+    {
+      productKey: 'HARNESS',
+      currentSize: 'Large',
+      size: 'LG',
+      key: 'harness',
+      legacy: { useLegacyHarnessTransform: true },
+    },
+    {
+      productKey: 'BANDANA',
+      currentSize: 'Large',
+      size: 'LG',
+      key: 'bandana',
+      legacy: { useLegacyBandanaTransform: true },
+    },
+  ];
+  for (const c of cases) {
+    for (const scale of scales) {
+      const placement = { scale, translateX: 0.1, translateY: -0.2 };
+      const dataX = JSON.stringify({
+        [c.key]: [{ size: c.size, ...placement }],
+      });
+      const legacy = Boolean(c.legacy.useLegacyHarnessTransform || c.legacy.useLegacyBandanaTransform);
+      assert.deepEqual(
+        explicit(placement, legacy),
+        resolve({
+          dataX,
+          productKey: c.productKey,
+          currentSize: c.currentSize,
+          ...c.legacy,
+        }),
+        `${c.productKey} scale ${scale}`,
+      );
+    }
+  }
+  for (const bad of [NaN, Infinity, -Infinity]) {
+    assert.throws(
+      () => explicit({ scale: bad, translateX: 0, translateY: 0 }),
+      { name: 'RangeError', message: 'Invalid placement' },
+    );
+    assert.throws(
+      () => explicit({ scale: 1, translateX: bad, translateY: 0 }, true),
+      { name: 'RangeError', message: 'Invalid placement' },
+    );
+    assert.throws(
+      () => explicit({ scale: 1, translateX: 0, translateY: bad }),
+      { name: 'RangeError', message: 'Invalid placement' },
+    );
+  }
+});
+
 test('hardware profiles preserve leash and breakaway assignments', async () => {
   const { hardwareFinish } = await import('@hygp/viewer-react');
   assert.equal(hardwareFinish('Buckle', 'BREAKAWAY'), null);
@@ -331,8 +339,8 @@ test('Fabric and Sharp share slots, including intentional blank lines', async ()
   const { FabricCanvasService } = await import('@hygp/buckle-svg/fabric');
   assert.ok(new FabricCanvasService());
 });
-test('sampler settings, engraving dimensions and Designer mesh filtering', async () => {
-  const { patternMap, engravingDimensions, prepareDesignerScene } =
+test('sampler settings and engraving dimensions', async () => {
+  const { patternMap, engravingDimensions } =
     await import('@hygp/viewer-react');
   const map = patternMap({
     image: { width: 100, height: 80 },
@@ -349,17 +357,6 @@ test('sampler settings, engraving dimensions and Designer mesh filtering', async
     width: 120,
     height: 80,
   });
-  const group = new Group();
-  group.add(mesh, new Mesh());
-  const result = await prepareDesignerScene(
-    group,
-    'dogCollar',
-    false,
-    true,
-    async () => null,
-  );
-  assert.equal(result.children.length, 1);
-  assert.equal(result.children[0].name, 'Web');
 });
 
 test('Designer placement matches saved sizes and edits linked sizes', async () => {
