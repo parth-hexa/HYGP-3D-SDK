@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useThree, type RootState } from '@react-three/fiber';
 import {
   Box3,
   Group,
@@ -23,6 +23,7 @@ import {
 } from './materials.js';
 import { TextureConfigurator } from './sampler.js';
 import { visibleMeshNamesByProductType } from './profiles.js';
+import { ProductViewer } from './index.js';
 
 export type CollarProps = {
   modelUrl: string;
@@ -188,4 +189,33 @@ export function CollarScene({
       <primitive object={group} dispose={null} />
     </>
   ) : null;
+}
+
+/**
+ * Canvas, camera and scene for one collar. onError covers load failures and a
+ * lost GPU context. The host keeps its own fallback and error boundary.
+ */
+export function CollarViewer({
+  fallback,
+  ...scene
+}: CollarProps & { fallback?: ReactNode }) {
+  const { onError } = scene;
+  const onCreated = useCallback(
+    ({ gl }: RootState) => {
+      gl.domElement.addEventListener(
+        'webglcontextlost',
+        () => onError(Error('WebGL context lost')),
+        { once: true },
+      );
+    },
+    [onError],
+  );
+  return (
+    <ProductViewer
+      camera={{ fov: 45 }}
+      fallback={fallback}
+      onCreated={onCreated}>
+      <CollarScene {...scene} />
+    </ProductViewer>
+  );
 }

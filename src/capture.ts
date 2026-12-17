@@ -156,3 +156,114 @@ export class CaptureQueue {
     }
   }
 }
+
+function loadImage(src: string, crossOrigin?: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    if (crossOrigin) image.crossOrigin = crossOrigin;
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    image.src = src;
+  });
+}
+
+/** Bounds of every pixel with alpha, or null for a fully transparent image. */
+export function opaqueBounds(
+  pixels: ArrayLike<number>,
+  width: number,
+  height: number,
+) {
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] === 0) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return maxX < 0
+    ? null
+    : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+}
+
+/** Where the trimmed product sits inside the 2000 px download image. */
+export function productImagePlacement(ratio: number, isHarness = false) {
+  const size = 2000;
+  const padding = 200;
+  const availableWidth = size - padding * 2;
+  const availableHeight = size - padding * (isHarness ? 4 : 2);
+  const width =
+    availableWidth / ratio <= availableHeight
+      ? availableWidth
+      : availableHeight * ratio;
+  const height = width / ratio;
+  return {
+    x: (size - width) / 2,
+    y: (size - height) / (isHarness ? 1.2 : 2),
+    width,
+    height,
+  };
+}
+
+/**
+ * Trim a transparent 'download' capture and composite it between the back and
+ * front artwork. Returns null when the capture is empty. The host names and
+ * downloads the result.
+ */
+export async function composeProductImage({
+  captureUrl,
+  backUrl,
+  frontUrl,
+  isHarness = false,
+}: {
+  captureUrl: string;
+  backUrl: string;
+  frontUrl: string;
+  isHarness?: boolean;
+}): Promise<Blob | null> {
+  const image = await loadImage(captureUrl);
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  const crop = opaqueBounds(
+    ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+    canvas.width,
+    canvas.height,
+  );
+  if (!crop) return null;
+
+  const [back, front] = await Promise.all([
+    loadImage(backUrl, 'Anonymous'),
+    loadImage(frontUrl, 'Anonymous'),
+  ]);
+  const output = document.createElement('canvas');
+  output.width = 2000;
+  output.height = 2000;
+  const out = output.getContext('2d')!;
+  out.fillStyle = 'white';
+  out.fillRect(0, 0, 2000, 2000);
+  out.drawImage(back, 0, 0, 2000, 2000);
+  const to = productImagePlacement(crop.width / crop.height, isHarness);
+  out.drawImage(
+    canvas,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    to.x,
+    to.y,
+    to.width,
+    to.height,
+  );
+  out.drawImage(front, 0, 0, 2000, 2000);
+  // 'image/jpg' is not a registered type, so browsers encode PNG. Existing
+  // downloads depend on that output.
+  return new Promise((resolve) => output.toBlob(resolve, 'image/jpg'));
+}
