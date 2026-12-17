@@ -239,3 +239,238 @@ export function buildAdjustedCollarStripSVG(
   const dataUrl = `data:image/svg+xml,${encodeURIComponent(svgString)}`;
   return { dataUrl, height, svgString, width: stripWidth };
 }
+
+import {
+  computeUV,
+  designerGridUV,
+  endUserScale,
+  type TextureTransformResult,
+} from './index.js';
+function blobToDataURL(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function imageBitmapToDataURL(bitmap: ImageBitmap): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to get canvas context');
+  ctx.drawImage(bitmap, 0, 0);
+  return canvas.toDataURL();
+}
+
+function imageElementToDataURL(image: HTMLImageElement): string {
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  if (!width || !height) throw new Error('Invalid texture image dimensions');
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to get canvas context');
+  ctx.drawImage(image, 0, 0, width, height);
+  return canvas.toDataURL();
+}
+
+function loadImageFromUrl(
+  src: string,
+  signal?: AbortSignal,
+): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+
+    const cleanup = () => {
+      img.onload = null;
+      img.onerror = null;
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+    };
+
+    img.onload = () => {
+      cleanup();
+      resolve(img);
+    };
+    img.onerror = (err) => {
+      cleanup();
+      reject(err);
+    };
+
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener('abort', onAbort);
+    img.src = src;
+  });
+}
+
+async function asDataUrl(image: unknown) {
+  const source = image as
+    | HTMLImageElement
+    | HTMLCanvasElement
+    | ImageBitmap
+    | OffscreenCanvas
+    | undefined;
+
+  if (source instanceof HTMLImageElement) {
+    return imageElementToDataURL(source);
+  }
+  if (source instanceof HTMLCanvasElement) {
+    return source.toDataURL();
+  }
+  if (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) {
+    return imageBitmapToDataURL(source);
+  }
+  if (
+    typeof OffscreenCanvas !== 'undefined' &&
+    source instanceof OffscreenCanvas
+  ) {
+    const blob = await source.convertToBlob();
+    return blobToDataURL(blob);
+  }
+
+  throw Error('Unsupported pattern image source');
+}
+
+export async function gridFromImage(image: unknown, url: string) {
+  const embedded = await asDataUrl(image);
+  const img = await loadImageFromUrl(embedded);
+  return create3x3GridSVG(embedded, img.width, img.height, url);
+}
+
+export async function renderPattern(
+  grid: GridSVGData,
+  transform: TextureTransformResult,
+  product: string | undefined,
+  rasterHeight: number,
+  maxEdge: number,
+) {
+  const { textureScale, translateX, translateY, useLegacyUvTransform } =
+    transform;
+  const wide = product === 'HARNESS' || product === 'BANDANA';
+  if (useLegacyUvTransform) {
+    return {
+      image: await loadImageFromUrl(
+        'data:image/svg+xml,' + encodeURIComponent(grid.svgString),
+      ),
+      uv: computeUV(grid, textureScale, translateX, translateY, wide),
+      centered: wide,
+      mipmaps: true,
+    };
+  }
+  const crop = buildCroppedSVG(grid, translateX, translateY, textureScale, 1);
+  return {
+    image: await rasterizeGrid(crop.svg, rasterHeight, maxEdge),
+    uv: computeUV(crop, 1, 0, 0, wide),
+    centered: false,
+    mipmaps: false,
+  };
+}
+
+export function designerPlacement(
+  grid: { width: number; height: number },
+  placement: PatternStripPlacement,
+  legacy: boolean,
+) {
+  return legacy
+    ? computeUV(
+        grid,
+        placement.scale,
+        placement.translateX,
+        placement.translateY,
+        true,
+      )
+    : designerGridUV(grid, placement);
+}
+export function renderDesignerCollar(
+  grid: DesignerGrid,
+  placement: PatternStripPlacement,
+) {
+  return renderPattern(
+    { ...grid, sourceUrl: grid.dataUrl },
+    {
+      ...placement,
+      textureScale: endUserScale(placement.scale),
+      useLegacyUvTransform: false,
+    },
+    'DOG_COLLAR',
+    500,
+    4096,
+  );
+}
+
+export type DesignerGrid = Omit<GridSVGData, 'sourceUrl'> & { dataUrl: string };
+export async function imageToDataUrl(imageUrl: string): Promise<{
+  dataUrl: string;
+  width: number;
+  height: number;
+}> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'Anonymous';
+    img.onload = () => {
+      try {
+        if (img.width * img.height > 33554432)
+          throw new Error('IMAGE_TOO_LARGE');
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          return reject(new Error('Failed to get 2D canvas context'));
+        }
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        resolve({ dataUrl, height: img.height, width: img.width });
+      } catch (error) {
+        reject(error);
+      }
+    };
+    img.onerror = (err) => {
+      reject(new Error(`Failed to load image for DataURL conversion: ${err}`));
+    };
+    img.src = imageUrl;
+  });
+}
+
+/**
+ * Generates a 3x3 grid SVG string and SVG Data URL from image dimensions and data URL
+ */
+function referenceGrid(
+  imageDataUrl: string,
+  imageWidth: number,
+  imageHeight: number,
+): DesignerGrid {
+  const grid = create3x3GridSVG(
+    imageDataUrl,
+    imageWidth,
+    imageHeight,
+    '',
+    'references',
+  );
+  const dataUrl = URL.createObjectURL(
+    new Blob([grid.svgString], { type: 'image/svg+xml;charset=utf-8' }),
+  );
+  return { ...grid, dataUrl };
+}
+
+/**
+ * Utility to process a PNG image URL directly into 3x3 Grid SVG result
+ */
+export async function processPatternImage(
+  pngImageUrl: string,
+): Promise<DesignerGrid> {
+  const { dataUrl, width, height } = await imageToDataUrl(pngImageUrl);
+  return referenceGrid(dataUrl, width, height);
+}
