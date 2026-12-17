@@ -238,5 +238,4 @@ export class EndUserSizes {
       scale: Math.min(Math.max(found.scale ?? 1, 0.01), 2),
     };
   }
-
 }
