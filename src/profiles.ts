@@ -91,7 +91,9 @@ export const visibleMeshNamesByProductType = {
 } as const;
 
 export type ProductMeshNameMap = {
-  [K in keyof typeof visibleMeshNamesByProductType]: (typeof visibleMeshNamesByProductType)[K][number];
+  [
+    K in keyof typeof visibleMeshNamesByProductType
+  ]: (typeof visibleMeshNamesByProductType)[K][number];
 };
 
 export const designerMeshes = {

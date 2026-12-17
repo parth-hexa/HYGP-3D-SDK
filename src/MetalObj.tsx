@@ -1,4 +1,4 @@
-import {createMetalMaterial} from './materials.js';
+import { createMetalMaterial } from './materials.js';
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 
@@ -21,7 +21,9 @@ export function MetalObj({
   roughness = 0,
   isDoubleSided = false,
 }: MetalObjProps) {
-  const [material] = useState(()=>createMetalMaterial(metalColor,metalness,roughness));
+  const [material] = useState(() =>
+    createMetalMaterial(metalColor, metalness, roughness),
+  );
   useEffect(() => {
     const mat = material;
     return () => {
@@ -36,7 +38,7 @@ export function MetalObj({
     mat.roughness = roughness;
     mat.side = isDoubleSided ? THREE.DoubleSide : THREE.FrontSide;
     mat.needsUpdate = true;
-  }, [material,metalColor, metalness, roughness, isDoubleSided]);
+  }, [material, metalColor, metalness, roughness, isDoubleSided]);
 
   return (
     <mesh
