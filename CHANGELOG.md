@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.2 - unreleased
+
+- Designer flat collar previews now repeat the full pattern tile beyond the center crop. Zoom and movement update the flat sampler without rasterizing a new strip. The 3D sampler, thumbnails and saved values are unchanged.
+
 ## v0.2.1 - 2026-12-17
 
 - Shared HDRs and texture maps now ship in `@hygp/viewer-react`. Run `copyViewerAssets` from the Node-only `@hygp/viewer-react/assets` entry during development and build. The default asset URL changes from `/assets/texture/texture` to `/hygp-viewer`. Explicit `assetBasePath` overrides still work.

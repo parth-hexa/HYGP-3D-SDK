@@ -63,3 +63,7 @@ One `Viewer` replaces the End User and Designer profiles. The End User and Desig
 ## v0.2.1 shared lighting and material files
 
 The canonical files live in `packages/viewer-react/assets`. The SDK ships the original 18 files. The Node helper publishes the 13 referenced by the full viewer or the five needed by the static collar. Five legacy files remain in the package only. Update the helper and run the asset tests when changing a map. Generated host directories are ignored by Git. Deploy the generated public files with the app so each browser fetches only the maps it uses. Models, customer patterns and generated previews remain host responsibilities. For rollback restore the previous host config, public files and matching 0.2.0 archives together.
+
+## v0.2.2 flat collar continuity
+
+Repeating a cropped strip at integer V coordinates cut through artwork whenever the crop height differed from one tile. The flat preview now uses one full tile and derives its repeat and offset from the End User crop. The center strip retains its placement, and the surrounding area continues to sample the same artwork. Only the flat view owns this sampler. The 3D cache and saved pattern remain unchanged. The flat collar test covers both crop boundaries, fractional zoom and the scale cap. Roll back by restoring the matching Designer 0.2.1 archives and manifests.

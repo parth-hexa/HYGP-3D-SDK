@@ -9,7 +9,9 @@ import {
   type TextureTransformResult,
 } from '@hygp/texture-engine';
 import {
+  buildCroppedSVG,
   gridFromImage,
+  rasterizeGrid,
   type PatternGridInput,
   renderPattern,
 } from '@hygp/texture-engine/browser';
@@ -33,7 +35,7 @@ export interface PatternMapRequest {
 
 /** An explicit placement wins over dataX. Null when dataX has no usable row. */
 export function resolvePatternTransform(
-  request: PatternMapRequest,
+  request: Omit<PatternMapRequest, 'rasterHeight' | 'maxEdge'>,
 ): TextureTransformResult | null {
   const { placement, useLegacyBandanaTransform, useLegacyHarnessTransform } =
     request;
@@ -61,6 +63,27 @@ async function loadStripGrid(texturePath: string | null | undefined) {
     if (!source) throw Error('Pattern image unavailable');
     return gridFromImage(source.image, path);
   });
+}
+
+/** The flat view owns its sampler. Never mutate a cached 3D strip on slider edits. */
+export async function loadFlatTile(
+  grid: PatternGridInput | null,
+  texturePath: string | null,
+  maxEdge: number,
+) {
+  const source = grid ?? (await loadStripGrid(texturePath));
+  const tile = buildCroppedSVG(source, 0, 0, 1);
+  const image = await rasterizeGrid(tile.svg, tile.height, maxEdge);
+  return {
+    width: tile.width,
+    height: tile.height,
+    map: patternMap({
+      image,
+      uv: { repeat: [1, 1], offset: [0, 0] },
+      centered: false,
+      mipmaps: true,
+    }),
+  };
 }
 
 /** Builds a fresh pattern map from a ready grid or the image URL. The caller owns the result. */

@@ -32,6 +32,20 @@ export function collarStripCrop(
   };
 }
 
+/** Continue the collar crop outside v=[0,1] by wrapping the whole source tile.
+ * The center strip still samples the same pixels as the cropped 3D map. */
+export function flatCollarUV(
+  tile: { width: number; height: number },
+  placement: PatternStripPlacement,
+) {
+  const crop = collarStripCrop(tile.width, tile.height, placement);
+  // The middle tile of the 3x3 grid starts at (width, height).
+  return {
+    repeat: [crop.sh / tile.width, crop.sh / tile.height] as [number, number],
+    offset: [crop.sx / tile.width - 1, crop.sy / tile.height - 1] as [number, number],
+  };
+}
+
 export function computeUV(
   grid: { width: number; height: number },
   scale: number,

@@ -456,3 +456,23 @@ test('Designer slider keeps its saved scale units', async () => {
     assert.ok(Math.abs(liveScaleFromSlider(slider) - scale) < 1e-5);
   }
 });
+
+test('flat collar continues the center crop past both edges without restarting it', async () => {
+  const { flatCollarUV, collarStripCrop } = await import('@hygp/texture-engine');
+  const tile = { width: 800, height: 500 };
+  for (const scale of [0.36, 1.005, 1.7, 2]) {
+    const placement = { scale, translateX: -0.3, translateY: 0.4 };
+    const crop = collarStripCrop(tile.width, tile.height, placement);
+    const { repeat, offset } = flatCollarUV(tile, placement);
+    // A diagonal row of pennants changes phase with height. A cropped sampler
+    // jumps back to the top at v=1 instead of continuing into the next row.
+    const mod = (n) => n - Math.floor(n);
+    for (const v of [-0.4, -0.001, 0, 0.5, 0.999, 1, 1.001, 1.4]) {
+      const u = 0.37;
+      const x = mod(offset[0] + u * repeat[0]);
+      const y = mod(offset[1] + v * repeat[1]);
+      assert.ok(Math.abs(x - mod((crop.sx + u * crop.sh) / tile.width)) < 1e-9);
+      assert.ok(Math.abs(y - mod((crop.sy + v * crop.sh) / tile.height)) < 1e-9);
+    }
+  }
+});
