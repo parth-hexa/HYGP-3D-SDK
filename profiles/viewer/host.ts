@@ -118,7 +118,7 @@ export interface ProductHost {
     isMetal: boolean;
     /** Current metal colour; hex is used for leash preview tinting. */
     currentMetalColor?: { hex?: string } | null;
-    /** Current harness colour; hex gates the harness hardware. */
+    /** A hex gates the harness hardware. The harness finish itself is fixed. */
     currentSelectedColorDescription?: { hex?: string } | null;
     /** Current plastic colour; hex is used for plastic hardware tinting. */
     plasticColorDescription?: { hex?: string } | null;
