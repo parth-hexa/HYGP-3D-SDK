@@ -55,16 +55,16 @@ export function FrameQuality({ full }: { full?: number }) {
   return null;
 }
 
-// DPR changes don't change the CSS size, so the composer's ordinary resize
-// effect won't run. Resize its buffers before the first frame at the new DPR.
+// The composer's own resize effect runs after a React render, and never for a
+// DPR change. Resize its buffers before the first frame at a new size or DPR.
 export function EffectComposer(props: ComponentProps<typeof Composer>) {
   const ref = useRef<ComposerImpl>(null);
-  const last = useRef(0);
+  const last = useRef('');
   useFrame(({ gl, size }) => {
-    const ratio = gl.getPixelRatio();
-    if (ref.current && last.current !== ratio) {
+    const key = `${size.width}x${size.height}@${gl.getPixelRatio()}`;
+    if (ref.current && last.current !== key) {
       ref.current.setSize(size.width, size.height);
-      last.current = ratio;
+      last.current = key;
     }
   }, -0.5);
   return <Composer {...props} ref={ref} />;
