@@ -15,6 +15,8 @@ import * as THREE from 'three';
 
 import { useMainContext, useViewerEventSink } from '../../../host';
 import { rastersFor } from '../../../loaders/RasterSession';
+import { usePatternSource } from '../../../hooks/usePatternSource';
+import type { PatternPlacementManager } from '../../../state/PatternPlacementManager';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 import { loadLiveMap, loadPatternMap, placeLiveMap } from './patternMap';
@@ -28,6 +30,7 @@ interface BindingProps
   grid?: PatternGridInput | null;
   /** Explicit placement. When set, dataX and currentSize are not read. */
   placement?: PatternStripPlacement | null;
+  manager?: PatternPlacementManager;
   loadDependencyKey: string;
   envMap?: THREE.Texture | null;
   normalMapPath?: string;
@@ -43,6 +46,7 @@ export function PatternBinding({
   texturePath = null,
   grid = null,
   placement = null,
+  manager,
   dataX = null,
   currentSize = null,
   productKey,
@@ -80,7 +84,14 @@ export function PatternBinding({
         : { scale, translateX, translateY },
     [scale, translateX, translateY],
   );
-  const explicit = explicitPlacement !== null;
+  const explicit = Boolean(manager || explicitPlacement);
+  const bindPlacement = useMemo(
+    () => manager
+      ? (map: THREE.Texture, invalidate: () => void) =>
+          manager.bind(map, productKey, invalidate, false)
+      : undefined,
+    [manager, productKey],
+  );
   const begin = useCallback(() => {
     const end = loads.beginTexture();
     if (!showLoadingIndicator) return end;
@@ -158,6 +169,7 @@ export function PatternBinding({
       normalRepeat={normalRepeat}
       load={explicit ? loadLive : loadSaved}
       place={place}
+      bindPlacement={bindPlacement}
       ownsSource
       normalMap={normalMap}
       envMap={envMap ?? hdr}
@@ -198,13 +210,9 @@ const DesignWebbing = observer(
     );
 
     const webMesh = meshManager.webMeshes.get(texturedName);
-    const textureManager = productManager.textureManager;
-    const selectedPattern = textureManager.selectedPattern;
-    const texturePath = selectedPattern?.pngImage ?? null;
-    const grid = selectedPattern?.grid ?? null;
-    const placement = selectedPattern?.placement ?? null;
-    const dataX = selectedPattern?.dataX ?? null;
-    const currentSize = productManager.sizeManager.selectedSizeData?.size ?? null;
+    const { grid, texturePath, placement, manager, dataX, showPlainWebbing } = usePatternSource();
+    const explicit = Boolean(manager || placement);
+    const currentSize = explicit ? null : productManager.sizeManager.selectedSizeData?.size ?? null;
     const productKey = productManager.productId;
     const buckleMaterial = productManager.buckleManager.material;
     // Must match the render-session key used by useModel (the model URL) so the
@@ -214,10 +222,10 @@ const DesignWebbing = observer(
       productManager.activeModelUrl ?? `${productKey}:${buckleMaterial}`;
 
     // An explicit placement needs a grid or image. dataX needs an image and a size.
-    const usable = placement
+    const usable = explicit
       ? Boolean(grid || texturePath)
       : Boolean(texturePath && dataX && currentSize);
-    if (!webMesh || (!usable && !textureManager.showPlainWebbing)) return null;
+    if (!webMesh || (!usable && !showPlainWebbing)) return null;
 
     // Without a usable pattern the webbing is plain: every source is null, so
     // load resolves null and no colour map is bound.
@@ -227,8 +235,9 @@ const DesignWebbing = observer(
         texturePath={usable ? texturePath : null}
         grid={usable ? grid : null}
         placement={usable ? placement : null}
-        dataX={usable && !placement ? dataX : null}
-        currentSize={usable && !placement ? currentSize : null}
+        manager={usable ? manager : undefined}
+        dataX={usable && !explicit ? dataX : null}
+        currentSize={usable && !explicit ? currentSize : null}
         productKey={productKey}
         loadDependencyKey={loadDependencyKey}
         envMap={meshEnvironment(webMesh)}

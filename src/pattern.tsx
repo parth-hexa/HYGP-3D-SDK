@@ -42,6 +42,7 @@ export interface WebbingProps {
    * when the map or this callback changes, so keep it stable between placements.
    */
   place?: (map: THREE.Texture) => void;
+  bindPlacement?: (map: THREE.Texture, invalidate: () => void) => () => void;
   begin?: () => (current: boolean) => void;
   onReady?: (ready: boolean) => void;
   /**
@@ -62,6 +63,7 @@ export function PatternWebbing({
   load,
   ownsSource = false,
   place,
+  bindPlacement,
   begin,
   onReady,
   onBound,
@@ -126,10 +128,12 @@ export function PatternWebbing({
   // Layout effect: a new map is placed before useMaterialConfig binds it.
   // repeat and offset are uniforms, so this uploads nothing to the GPU.
   useLayoutEffect(() => {
-    if (!map || !place) return;
+    if (!map) return;
+    if (bindPlacement) return bindPlacement(map, invalidate);
+    if (!place) return;
     place(map);
     invalidate();
-  }, [map, place, invalidate]);
+  }, [map, place, bindPlacement, invalidate]);
   // Declared after useMaterialConfig so the map is on the material when this runs.
   useEffect(() => {
     if (loaded) onBoundRef.current?.(loaded.map);

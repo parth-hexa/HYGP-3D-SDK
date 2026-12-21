@@ -5,13 +5,16 @@ import { EffectComposer as Composer } from '@react-three/postprocessing';
 import type { EffectComposer as ComposerImpl } from 'postprocessing';
 import { Quaternion } from 'three';
 import { useMainContext, useViewerEventSink } from './host';
+import { placementsFor } from './state/PatternPlacementManager';
 import { RotationQuality } from './state/performance';
 import { LOAD_KINDS } from './state/loadTracker';
 
 export function FrameQuality({ full }: { full?: number }) {
   const get = useThree((s) => s.get);
-  const { design3DManager } = useMainContext();
+  const host = useMainContext();
+  const { design3DManager } = host;
   const sink = useViewerEventSink();
+  const placements = sink.performance?.livePlacement ? placementsFor(host) : undefined;
   const policy = useMemo(() => new RotationQuality(), []);
   const previous = useRef<Quaternion | null>(null);
   const locked = useRef(false);
@@ -34,6 +37,7 @@ export function FrameQuality({ full }: { full?: number }) {
   }, [get, sink]);
 
   useFrame((state, dt) => {
+    placements?.flush();
     if (!full) return;
     const { modelRotationManager: model, cameraManager } = design3DManager;
     const pose = model.orientation ?? state.camera.quaternion;
