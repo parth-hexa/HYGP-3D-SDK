@@ -95,3 +95,7 @@ For this mode onPatternBound reports map binding and onPlacementApplied reports 
 ## v0.2.8 canvas resize
 
 Fiber measures its canvas with react-use-measure, which runs the ResizeObserver through the 50 ms scroll debounce, so a continuous drag never resized it. `ResizeSync` observes the container itself, calls `setSize` and draws before paint. Full `fitToBox` now runs only for a new model, because it rounds rotation to the nearest quarter turn and resets zoom. A resize recomputes the distance for the box recorded at that fit and keeps the zoom ratio. Roll back with the matching 0.2.7 archives and manifests.
+
+## v0.2.9 harness hardware colour
+
+The `/harness-buckle` catalog has one option, Silver: metal `#ececec`, plastic `#000000`. Hosts passed their own swatch colour, which made Designer buckles white and portal buckles gold. The viewer now owns the harness plastic colour; the metal links were already fixed. A Gold or Rose Gold pick in the portal does not recolour a harness. If the harness gains finishes, pass the plastic colour through again. Roll back with the matching 0.2.8 archives and manifests.

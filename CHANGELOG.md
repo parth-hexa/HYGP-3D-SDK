@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.9 - unreleased
+
+- A harness always has silver metal links and black plastic buckles, as the End User app does. It no longer takes the colour the host passes, so Designer and the portal preview match.
+
 ## v0.2.8 - unreleased
 
 - The viewer resizes and redraws with its container on every frame of a drag. Before, the canvas only resized after the pointer paused.

@@ -6,6 +6,10 @@ import { useMainContext } from '../../../host';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 
+// The harness is made in one hardware finish: silver metal links and black
+// plastic buckles. The host's colour picks do not apply to it.
+const HARNESS_PLASTIC_COLOR = '#000000';
+
 export const DesignHardware = observer(
   ({ family }: { family: 'collar' | 'martingale' | 'harness' | 'leash' }) => {
     const {
@@ -71,7 +75,11 @@ export const DesignHardware = observer(
         parts={parts}
         material={material ?? 'PLASTIC'}
         metalColor={b.currentMetalColor?.hex}
-        plasticColor={b.plasticColorDescription?.hex}
+        plasticColor={
+        family === 'harness'
+          ? HARNESS_PLASTIC_COLOR
+          : b.plasticColorDescription?.hex
+      }
         envMap={envMap}
         logoTexture={logo}
       />
