@@ -17,12 +17,14 @@ import {
   type LeashPreviewHandlers,
   useConfiguratorCanvas,
 } from './scene';
+import { retainRasters } from './loaders/RasterSession';
 import { createLoadTracker, type LoadKind, LOAD_KINDS } from './state/loadTracker';
 
 // The flat canvas loads no materials, so it reports only these kinds.
 const FLAT_LOAD_KINDS: readonly LoadKind[] = ['glb', 'hdr', 'materialHdr'];
 
 export interface ViewerProps {
+  performance?: import('./state/performance').ViewerPerformance;
   /** Automatic camera auto-rotation during the design step. */
   introRotation?: boolean;
   /** Hand gesture intro over the canvas. Report its style with onHandHintStyle. */
@@ -129,6 +131,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({
 });
 
 export const Viewer = observer(function Viewer({
+  performance,
   introRotation = false,
   handHint = false,
   sizeGuide = false,
@@ -145,6 +148,8 @@ export const Viewer = observer(function Viewer({
 }: ViewerProps) {
   const host = useMainContext();
 
+  useEffect(() => retainRasters(host), [host]);
+
   // Latest props for the event sink. Written after commit, never during render.
   const propsRef = useRef({ onLoading, onPatternBound });
   useLayoutEffect(() => {
@@ -154,18 +159,20 @@ export const Viewer = observer(function Viewer({
   // (createViewerHost) and then the Viewer props. The flat canvas reports to the
   // onLoading prop only.
   const flat = flatPattern !== null;
+  const loads = useMemo(() => createLoadTracker((key, done) => {
+    if (!flat) host.loading?.(key, done);
+    propsRef.current.onLoading?.(key, done);
+  }, flat ? FLAT_LOAD_KINDS : LOAD_KINDS), [host, flat]);
   const sink = useMemo<ViewerEventSink>(
     () => ({
-      loads: createLoadTracker((key, done) => {
-        if (!flat) host.loading?.(key, done);
-        propsRef.current.onLoading?.(key, done);
-      }, flat ? FLAT_LOAD_KINDS : LOAD_KINDS),
+      performance,
+      loads,
       patternBound(map) {
         host.events?.onPatternBound?.(map);
         propsRef.current.onPatternBound?.(map);
       },
     }),
-    [host, flat],
+    [host, loads, performance],
   );
 
   return (

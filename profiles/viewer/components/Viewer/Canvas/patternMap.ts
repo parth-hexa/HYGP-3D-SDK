@@ -1,7 +1,5 @@
-// Pattern map builder shared by the 3D webbing and the flat pattern canvas.
-// An explicit placement (selection.placement) builds a fresh map that the
-// caller owns and never caches. A dataX selection reads and writes the
-// generated texture cache, which owns its maps.
+// Immutable raster data is shared. Every caller owns a separate sampler.
+import { RasterSession } from '../../../loaders/RasterSession';
 import {
   computeUV,
   flatCollarUV,
@@ -23,6 +21,8 @@ import type * as THREE from 'three';
 import { CachedAssets } from '../../../loaders/CachedAssets';
 
 export interface PatternMapRequest {
+  signal?: AbortSignal;
+  session?: RasterSession;
   texturePath?: string | null;
   grid?: PatternGridInput | null;
   placement?: PatternStripPlacement | null;
@@ -72,20 +72,20 @@ export async function loadFlatTile(
   grid: PatternGridInput | null,
   texturePath: string | null,
   maxEdge: number,
+  signal?: AbortSignal,
+  session = new RasterSession(),
 ) {
   const source = grid ?? (await loadStripGrid(texturePath));
-  const tile = buildCroppedSVG(source, 0, 0, 1);
-  const image = await rasterizeGrid(tile.svg, tile.height, maxEdge);
-  return {
-    width: tile.width,
-    height: tile.height,
-    map: patternMap({
-      image,
-      uv: { repeat: [1, 1], offset: [0, 0] },
-      centered: false,
-      mipmaps: true,
-    }),
-  };
+  return session.texture(source, 'tile:' + maxEdge, signal, async (shared) => {
+    const tile = buildCroppedSVG(source, 0, 0, 1);
+    const image = await rasterizeGrid(tile.svg, tile.height, maxEdge, shared);
+    return { image, width: tile.width, height: tile.height };
+  }, ({ image }) => patternMap({
+    image,
+    uv: { repeat: [1, 1], offset: [0, 0] },
+    centered: false,
+    mipmaps: true,
+  }));
 }
 
 /**
@@ -93,6 +93,7 @@ export async function loadFlatTile(
  * moved by placeLiveMap. The caller owns it.
  */
 export async function loadLiveMap({
+  signal, session,
   grid,
   texturePath,
   legacy,
@@ -100,6 +101,8 @@ export async function loadLiveMap({
   rasterHeight,
   maxEdge,
 }: {
+  signal?: AbortSignal;
+  session?: RasterSession;
   grid: PatternGridInput | null;
   texturePath: string | null;
   /** Harness and bandana sample the full grid. Other products sample one tile. */
@@ -109,13 +112,13 @@ export async function loadLiveMap({
   maxEdge: number;
 }): Promise<THREE.Texture> {
   if (!legacy) {
-    const { map, width, height } = await loadFlatTile(grid, texturePath, maxEdge);
+    const { map, width, height } = await loadFlatTile(grid, texturePath, maxEdge, signal, session);
     map.userData = { width, height, legacy };
     return map;
   }
   const source = grid ?? (await loadStripGrid(texturePath));
   const map = await buildPatternMap({
-    grid: source,
+    grid: source, signal, session,
     transform: resolveExplicitTransform({ scale: 1, translateX: 0, translateY: 0 }, true),
     productKey,
     rasterHeight,
@@ -158,6 +161,7 @@ export function placeLiveMap(
 
 /** Builds a fresh pattern map from a ready grid or the image URL. The caller owns the result. */
 export async function buildPatternMap({
+  signal, session = new RasterSession(),
   texturePath,
   grid,
   transform,
@@ -167,57 +171,28 @@ export async function buildPatternMap({
 }: {
   texturePath?: string | null;
   grid?: PatternGridInput | null;
+  signal?: AbortSignal;
+  session?: RasterSession;
   transform: TextureTransformResult;
   productKey?: string;
   rasterHeight: number;
   maxEdge: number;
 }): Promise<THREE.Texture> {
   const source = grid ?? (await loadStripGrid(texturePath));
-  return patternMap(
-    await renderPattern(source, transform, productKey, rasterHeight, maxEdge),
+  const key = JSON.stringify(['strip', transform, productKey, rasterHeight, maxEdge]);
+  const result = await session.texture(source, key, signal,
+    (shared) => renderPattern(source, transform, productKey, rasterHeight, maxEdge, shared),
+    patternMap,
   );
+  return result.map;
 }
 
-/**
- * Pattern map for a request. Explicit placements build a map the caller owns.
- * dataX selections return the cached map, which the caller must not dispose.
- * Null when there is no usable transform or texture.
- */
-export async function loadPatternMap(
-  request: PatternMapRequest,
-): Promise<THREE.Texture | null> {
+export async function loadPatternMap(request: PatternMapRequest): Promise<THREE.Texture | null> {
   const transform = resolvePatternTransform(request);
-  if (!transform) return null;
-  const { texturePath, productKey, rasterHeight, maxEdge } = request;
-  if (request.placement) {
-    return buildPatternMap({
-      texturePath,
-      grid: request.grid,
-      transform,
-      productKey,
-      rasterHeight,
-      maxEdge,
-    });
-  }
-  if (!texturePath) return null;
-  const key = CachedAssets.buildGeneratedTextureCacheKey(
-    texturePath,
+  if (!transform || (!request.placement && !request.texturePath)) return null;
+  return buildPatternMap({
+    ...request,
+    grid: request.placement ? request.grid : null,
     transform,
-    1,
-    productKey,
-    rasterHeight,
-    maxEdge,
-    transform.useLegacyUvTransform,
-  );
-  const cached = CachedAssets.getGeneratedTexture(key);
-  if (cached) return cached;
-  const map = await buildPatternMap({
-    texturePath,
-    transform,
-    productKey,
-    rasterHeight,
-    maxEdge,
   });
-  CachedAssets.storeGeneratedTexture(key, map);
-  return map;
 }

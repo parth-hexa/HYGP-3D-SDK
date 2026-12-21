@@ -1,4 +1,5 @@
-import { ProductViewer } from '@hygp/viewer-react';
+import { FrameQuality } from './FrameQuality';
+import { ProductViewer, snapshotCanvas } from '@hygp/viewer-react';
 import { CameraControls, PerformanceMonitor } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import type CameraControlsImpl from 'camera-controls';
@@ -35,7 +36,8 @@ const LeashPreviewCameraBridge = observer(() => {
   const { design3DManager, designManager, uiManager } = useMainContext();
   const { cameraManager, meshManager } = design3DManager;
   const { productManager } = designManager;
-  const { camera, gl } = useThree();
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
 
   const isLeashSceneActive = uiManager.isLeashSceneActive;
   const controlsRef = cameraManager.controllRef;
@@ -264,6 +266,7 @@ export function useConfiguratorCanvas({
     },
     [design3DManager],
   );
+  const adaptive = useViewerEventSink().performance?.adaptiveResolution;
   const MIN_DPR = 1;
   const MAX_DPR = Math.min(window.devicePixelRatio, 1.5);
 
@@ -275,7 +278,7 @@ export function useConfiguratorCanvas({
     const canvas = canvasElementRef.current;
     if (!canvas) return null;
     try {
-      return canvas.toDataURL('image/png');
+      return snapshotCanvas(canvas);
     } catch {
       return null;
     }
@@ -293,17 +296,19 @@ export function useConfiguratorCanvas({
         position: [0, 0, 300],
       }}
       shadows
-      dpr={dpr}
+      dpr={adaptive ? MAX_DPR : dpr}
       fallback={fallback}
       onCreated={handleCreated}>
       {!design3DManager.isTakingScreenshot && (
         <color attach="background" args={['#E7E5E4']} />
       )}
+      <FrameQuality full={MAX_DPR} />
       <PerformanceMonitor
         factor={factor}
         bounds={() => [30, 45]}
         step={0.5}
         onChange={({ factor }) => {
+          if (adaptive) return;
           const nextDpr = MIN_DPR + (MAX_DPR - MIN_DPR) * factor;
 
           setDpr(Number(nextDpr.toFixed(2)));
@@ -359,11 +364,12 @@ export const FlatPatternCanvas = observer(function FlatPatternCanvas({
 }) {
   const { uiManager } = useMainContext();
   const canvasElementRef = useRef<HTMLCanvasElement | null>(null);
+  const demand = useViewerEventSink().performance?.demandFlatPreview;
   const captureSnapshot = useCallback((): string | null => {
     const canvas = canvasElementRef.current;
     if (!canvas) return null;
     try {
-      return canvas.toDataURL('image/png');
+      return snapshotCanvas(canvas);
     } catch {
       return null;
     }
@@ -378,6 +384,7 @@ export const FlatPatternCanvas = observer(function FlatPatternCanvas({
   return (
     <ProductViewer
       className="canvas-3d"
+      frameloop={demand ? 'demand' : 'always'}
       orthographic
       style={{
         visibility: uiManager.isCanvasVisible ? 'visible' : 'hidden',
@@ -387,6 +394,7 @@ export const FlatPatternCanvas = observer(function FlatPatternCanvas({
       fallback={fallback}
       onCreated={handleCreated}>
       <color attach="background" args={['#E7E5E4']} />
+      <FrameQuality />
       <Suspense fallback={null}>
         <FlatPatternScene showGuide={showGuide} />
         <LoadEnvironment />

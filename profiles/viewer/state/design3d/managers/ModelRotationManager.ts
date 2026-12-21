@@ -98,6 +98,8 @@ export class ModelRotationManager {
   private dragElementHeight = 1;
   private releaseDrag: (() => void) | null = null;
 
+  private appliedYaw = NaN;
+  private readonly centerScratch = new THREE.Vector3();
   private readonly pitchAxis = new THREE.Vector3(1, 0, 0);
   private readonly yawQuaternion = new THREE.Quaternion();
   private readonly pitchQuaternion = new THREE.Quaternion();
@@ -130,6 +132,14 @@ export class ModelRotationManager {
    * Increases whenever the rendered pivot transform changes. Lets per-frame
    * consumers (e.g. contact shadows) skip work while the model is still.
    */
+  get dragActive() {
+    return this.isDragging;
+  }
+
+  get orientation() {
+    return this.pivot?.quaternion;
+  }
+
   get orientationVersion() {
     return this._orientationVersion;
   }
@@ -344,6 +354,12 @@ export class ModelRotationManager {
       return;
     }
 
+    if (this.appliedYaw === this.yaw && this.yaw === this.targetYaw && this.pitch === 0 && this.targetPitch === 0 &&
+        !this.isResettingYaw && !this.isResettingPitch &&
+        this.pivot.quaternion.equals(this.yawQuaternion)) {
+      this.trackTransformChange();
+      return;
+    }
     this.updatePitchLimits(camera, controls);
     this.targetPitch = THREE.MathUtils.clamp(
       this.targetPitch,
@@ -413,6 +429,7 @@ export class ModelRotationManager {
 
   private applyOrientation() {
     if (!this.pivot) return;
+    this.appliedYaw = this.yaw;
     this.yawQuaternion.setFromAxisAngle(WORLD_UP, this.yaw);
     this.pitchQuaternion.setFromAxisAngle(this.pitchAxis, this.pitch);
     this.pivot.quaternion.multiplyQuaternions(
@@ -433,7 +450,7 @@ export class ModelRotationManager {
 
     const center =
       this.stateManager.design3DManager.meshManager.getVisibleMeshCenter(
-        modelKey,
+        modelKey, this.centerScratch,
       );
     if (!center) return;
     if (

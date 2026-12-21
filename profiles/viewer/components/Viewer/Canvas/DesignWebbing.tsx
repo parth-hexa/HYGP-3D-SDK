@@ -14,6 +14,7 @@ import { useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 
 import { useMainContext, useViewerEventSink } from '../../../host';
+import { rastersFor } from '../../../loaders/RasterSession';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 import { loadLiveMap, loadPatternMap, placeLiveMap } from './patternMap';
@@ -58,7 +59,10 @@ export function PatternBinding({
   side,
   normalRepeat,
 }: BindingProps) {
-  const { uiManager } = useMainContext();
+  const host = useMainContext();
+  const session = rastersFor(host);
+  const { loads } = useViewerEventSink();
+  const { uiManager } = host;
   const hdr = useMyHdr('white1.hdr', {
     trackLoading: false,
     reportAs: 'materialHdr',
@@ -78,14 +82,17 @@ export function PatternBinding({
   );
   const explicit = explicitPlacement !== null;
   const begin = useCallback(() => {
+    const end = loads.beginTexture();
+    if (!showLoadingIndicator) return end;
     uiManager.markRenderSessionPhaseStarted(loadDependencyKey, 'texture');
     const session = uiManager.beginProduct3DLoad(loadDependencyKey);
     return (current: boolean) => {
+      end();
       uiManager.finishProduct3DLoad(session, current);
       if (current)
         uiManager.completeRenderSessionPhase(loadDependencyKey, 'texture');
     };
-  }, [uiManager, loadDependencyKey]);
+  }, [loads, showLoadingIndicator, uiManager, loadDependencyKey]);
   const onReady = useCallback(
     (ready: boolean) => {
       onTextureReadyChange?.(ready);
@@ -98,8 +105,9 @@ export function PatternBinding({
   // An explicit placement is a live edit: the map is loaded once per source and
   // place moves its sampler. So load must not depend on the placement.
   const loadLive = useCallback(
-    (maxEdge: number) =>
+    (maxEdge: number, signal: AbortSignal) =>
       loadLiveMap({
+        signal, session,
         grid,
         texturePath,
         legacy,
@@ -107,7 +115,7 @@ export function PatternBinding({
         rasterHeight,
         maxEdge,
       }),
-    [grid, texturePath, legacy, productKey, rasterHeight],
+    [session, grid, texturePath, legacy, productKey, rasterHeight],
   );
   const place = useMemo(
     () =>
@@ -118,8 +126,9 @@ export function PatternBinding({
     [explicitPlacement, productKey],
   );
   const loadSaved = useCallback(
-    (maxEdge: number) =>
+    (maxEdge: number, signal: AbortSignal) =>
       loadPatternMap({
+        signal, session,
         texturePath,
         grid,
         dataX,
@@ -131,6 +140,7 @@ export function PatternBinding({
         maxEdge,
       }),
     [
+      session,
       texturePath,
       grid,
       dataX,
@@ -148,10 +158,10 @@ export function PatternBinding({
       normalRepeat={normalRepeat}
       load={explicit ? loadLive : loadSaved}
       place={place}
-      ownsSource={explicit}
+      ownsSource
       normalMap={normalMap}
       envMap={envMap ?? hdr}
-      begin={showLoadingIndicator ? begin : undefined}
+      begin={begin}
       onReady={onReady}
       onBound={onBound}
     />

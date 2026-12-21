@@ -21,11 +21,19 @@ export function useMaterialConfig({
   envMapIntensity = DEFAULT_ENV_MAP_INTENSITY,
 }: UseMaterialConfigOptions): void {
   useEffect(() => {
+    // Only a compatible colour-map swap is uniform-only. Rebuild for changes
+    // to normal/environment maps, presence, UV channel or shader variants.
+    const previous = material.map;
+    const sameProgram = previous && map &&
+      previous.channel === map.channel && previous.mapping === map.mapping &&
+      previous.colorSpace === map.colorSpace && previous.constructor === map.constructor &&
+      material.side === side && material.normalMap === (normalMap ?? null) &&
+      material.envMap === (envMap ?? null);
     material.normalMap = normalMap ?? null;
     material.side = side;
     material.map = map ?? null;
     material.envMap = envMap ?? null;
     material.envMapIntensity = envMapIntensity;
-    material.needsUpdate = true;
+    if (!sameProgram) material.needsUpdate = true;
   }, [material, normalMap, side, map, envMap, envMapIntensity]);
 }

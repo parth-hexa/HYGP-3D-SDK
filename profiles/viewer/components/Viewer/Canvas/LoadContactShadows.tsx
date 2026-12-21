@@ -5,7 +5,8 @@ import { RefObject, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Object3DEventMap } from 'three';
 
-import { useMainContext } from '../../../host';
+import { ShadowChanges } from '../../../state/shadowChanges';
+import { useMainContext, useViewerEventSink } from '../../../host';
 
 /** After the model's own transform update, before default (0) subscribers. */
 const SHADOW_BOUNDS_FRAME_PRIORITY = -1;
@@ -29,6 +30,10 @@ export const LoadContactShadows = observer(
     getTransformVersion,
   }: LoadContactShadowsProps) => {
     const { design3DManager } = useMainContext();
+    const cache = useViewerEventSink().performance?.cacheContactShadows;
+    const [changes] = useState(() => new ShadowChanges());
+    const [moving, setMoving] = useState(false);
+    const dynamic = useRef(false);
     const [minY, setMinY] = useState(0);
     const [size, setSize] = useState(new THREE.Vector3());
     const shadowRef = useRef<THREE.Group | null>(null);
@@ -62,8 +67,19 @@ export const LoadContactShadows = observer(
       return () => cancelAnimationFrame(frame);
     }, [mesh, updateUrl]);
 
+    // Drei resets its frame counter when props change. Switch to continuous
+    // depth updates during motion, and bake one final frame on settling.
+    useFrame(() => {
+      if (!cache || !mesh || !shadowRef.current) return;
+      const changed = changes.changed(mesh);
+      if (dynamic.current !== changed) {
+        dynamic.current = changed;
+        setMoving(changed);
+      }
+    }, SHADOW_BOUNDS_FRAME_PRIORITY);
+
     // Keep the shadow plane under the model's current lowest point. The drei
-    // ContactShadows pass already re-renders every frame; only the plane height
+    // ContactShadows pass follows the moving model. Only the plane height
     // was fixed at load time, so a rotated model sank through or floated above
     // it. Width stays as computed at load (it is generous: 3x model width) so
     // the shadow render targets are not rebuilt while rotating.
@@ -97,6 +113,7 @@ export const LoadContactShadows = observer(
     return !design3DManager.isTakingScreenshot ? (
       <ContactShadows
         ref={shadowRef}
+        frames={cache && !moving ? 1 : Infinity}
         key={updateUrl ? updateUrl : ''} // Force remount when updateUrl changes
         position={[0, minY, 0]}
         opacity={0.7}

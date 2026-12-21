@@ -359,6 +359,7 @@ export function useMainContext<H extends ViewerHost = ViewerHost>(): H {
  * useViewerEventSink, so the host object is never mutated during render.
  */
 export interface ViewerEventSink {
+  readonly performance?: import('./state/performance').ViewerPerformance;
   /**
    * Holds asset loads pending. Loaders call loads.begin(kind) while they wait
    * and call the returned end() on success, failure or unmount.

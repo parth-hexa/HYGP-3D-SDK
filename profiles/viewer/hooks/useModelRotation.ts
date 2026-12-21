@@ -20,7 +20,7 @@ export const useModelRotation = (
   const { design3DManager } = useMainContext();
   const { senseInteract } = useViewerPorts();
   const { cameraManager, modelRotationManager } = design3DManager;
-  const { gl } = useThree();
+  const gl = useThree((s) => s.gl);
   const controls = cameraManager.controllRef;
   const isEnabled = modelRotationManager.isEnabled;
 
