@@ -22,8 +22,8 @@ const MAX_EFFECTIVE_POLAR_ANGLE = Math.PI / 1.5;
 /** Same ratio camera-controls uses: a drag the height of the canvas = 2PI. */
 const ROTATE_SPEED = Math.PI * 2;
 
-/** Roughly matches camera-controls' default draggingSmoothTime (0.125s). */
-const DRAG_DAMPING = 12;
+/** About 42 ms of smoothing for pointer-driven rotation. */
+const DRAG_DAMPING = 24;
 /** Used for the post-release pitch reset and for page-transition resets. */
 const RESET_DAMPING = 6;
 const SETTLE_EPSILON = 1e-4;

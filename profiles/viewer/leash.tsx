@@ -1,3 +1,4 @@
+import { OrbitControls } from './OrbitControls';
 import { ProductViewer } from '@hygp/viewer-react';
 import { CameraControls } from '@react-three/drei';
 import type CameraControlsImpl from 'camera-controls';
@@ -40,7 +41,7 @@ export const LeashCanvas = observer(({setError,setIsLoading,handleReadyChange,re
               retryNonce={retryNonce}
             />
           </Suspense>
-          <CameraControls makeDefault ref={setControls} truckSpeed={0} />
+          <CameraControls impl={OrbitControls} makeDefault ref={setControls} truckSpeed={0} />
         </ProductViewer>
 
   );

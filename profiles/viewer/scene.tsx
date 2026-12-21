@@ -1,3 +1,4 @@
+import { OrbitControls } from './OrbitControls';
 import { FrameQuality } from './FrameQuality';
 import { ProductViewer, snapshotCanvas } from '@hygp/viewer-react';
 import { CameraControls, PerformanceMonitor } from '@react-three/drei';
@@ -332,6 +333,7 @@ export function useConfiguratorCanvas({
         <CameraSync />
         <CameraFeatureAnimation />
         <CameraControls
+          impl={OrbitControls}
           maxPolarAngle={cameraManager.maxPolarAngle}
           // minPolarAngle={cameraManager.minPolarAngle}
           truckSpeed={0}
