@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.6 - unreleased
+
+- Shortened smoothing for mouse and one-finger orbit and harness drag. Zoom, reset and programmatic camera timing are unchanged.
+
 ## v0.2.5 - unreleased
 
 - Added optional rotation resolution scaling, cached contact shadows and demand rendering for the flat preview. Viewer captures render at full display quality before readback.

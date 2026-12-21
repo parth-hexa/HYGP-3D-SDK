@@ -81,3 +81,7 @@ Capture uses the owning Fiber root and resizes composer buffers before readback.
 Raster work is keyed by host, grid identity and crop parameters. Each map releases its lease on disposal. The 64 MiB raster budget excludes active leases from eviction. The source caches use estimated bytes and entry limits, retaining at least the newest source for Suspense retries. Eviction drops references without disposing geometry or maps used by other scenes. These estimates are not hard GPU memory limits.
 
 For rollback remove the performance prop for the three opt-ins, or restore all four matching Designer 0.2.4 archives and manifests. Verify motion, shadow placement and capture parity on reference models before rollout.
+
+## v0.2.6 drag response
+
+Perspective and leash orbit use 55 ms smoothing during pure rotation only. The controls restore the original setting after each update and use it during overlapping zoom. Harness rotation uses exponential damping of 24 per second. Its reset still uses 6. Drag distance, camera limits, flat preview controls and all non-drag timers are unchanged. Roll back with Designer's matching 0.2.5 packages.
