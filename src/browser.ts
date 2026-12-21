@@ -447,12 +447,24 @@ export async function processPatternImage(
 export function getCroppedImg(
   imageSrc: string,
   pixelCrop: CropAreaPixels,
+  signal?: AbortSignal,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
     const image = new Image();
+    const abort = () => {
+      image.onload = image.onerror = null;
+      image.removeAttribute('src');
+      reject(signal?.reason);
+    };
+    signal?.addEventListener('abort', abort, { once: true });
     image.crossOrigin = 'Anonymous';
-    image.onerror = reject;
+    image.onerror = (error) => {
+      signal?.removeEventListener('abort', abort);
+      reject(error);
+    };
     image.onload = () => {
+      signal?.removeEventListener('abort', abort);
       const { x, y, width, height } = pixelCrop;
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -465,7 +477,8 @@ export function getCroppedImg(
       ctx.drawImage(image, x, y, width, height, 0, 0, width, height);
       canvas.toBlob(
         (blob) => {
-          if (blob) resolve(URL.createObjectURL(blob));
+          if (signal?.aborted) reject(signal.reason);
+          else if (blob) resolve(URL.createObjectURL(blob));
           else reject(new Error('Canvas is empty'));
         },
         'image/webp',
@@ -481,9 +494,11 @@ export function buildPreviewThumbnailFromStrip(
   stripWidth: number,
   stripHeight: number,
   cropPoint: number,
+  signal?: AbortSignal,
 ): Promise<string> {
   return getCroppedImg(
     stripDataUrl,
     getSquareCropAreaFromCropPoint(stripWidth, stripHeight, cropPoint),
+    signal,
   );
 }
