@@ -91,3 +91,7 @@ Perspective and leash orbit use 55 ms smoothing during pure rotation only. The c
 Designer enables performance.livePlacement on the 3D and flat viewers. A host-scoped PatternPlacementManager watches the observable placement while maps are bound. Only changes to source identity, mode and plain-webbing visibility invalidate the source observer. The first input wakes the canvases. The next Fiber frame, including a capture frame, applies the latest placement to every registered map. Matching dimensions and projection share UV calculations. Samplers, materials and raster leases remain separate. The last unbind disposes the reaction.
 
 For this mode onPatternBound reports map binding and onPlacementApplied reports a live revision. The latter releases Designer's same-grid readiness wait without starting a new load. Saved dataX viewers and hosts without the flag retain their old path. Disable the flag on both canvases to roll back placement scheduling. Revert Designer and its four matching packages together for a complete rollback.
+
+## v0.2.8 canvas resize
+
+Fiber measures its canvas with react-use-measure, which runs the ResizeObserver through the 50 ms scroll debounce, so a continuous drag never resized it. `ResizeSync` observes the container itself, calls `setSize` and draws before paint. Full `fitToBox` now runs only for a new model, because it rounds rotation to the nearest quarter turn and resets zoom. A resize recomputes the distance for the box recorded at that fit and keeps the zoom ratio. Roll back with the matching 0.2.7 archives and manifests.

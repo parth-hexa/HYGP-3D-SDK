@@ -1,9 +1,11 @@
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useEffect, useRef } from 'react';
+import { Box3, Vector3 } from 'three';
 
 import { useMainContext } from '../../../host';
 import { Feature } from '../../../catalog';
+import { fittedFace, keepZoom } from '../../../utils/refit';
 
 export const CameraSync = observer(() => {
   const {
@@ -12,7 +14,7 @@ export const CameraSync = observer(() => {
     uiManager,
   } = useMainContext();
   const camera = useThree((s) => s.camera);
-  const size = useThree((s) => s.size);
+  const get = useThree((s) => s.get);
   const controlsRef = cameraManager.controllRef;
   const activeModelKey = productManager.activeModelKey;
   const fitModelMesh = meshManager.fitModelMesh;
@@ -56,13 +58,38 @@ export const CameraSync = observer(() => {
   ]);
   const activeFeatureRef = useRef(productManager.activeFeature);
   activeFeatureRef.current = productManager.activeFeature;
+  // The last full fit: what was framed, how far away and at which canvas size.
+  const fitRef = useRef<{
+    face: [width: number, height: number, depth: number];
+    distance: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const fitModel = useCallback(async () => {
     if (uiManager.isLeashSceneActive) return;
     if (!controlsRef || !activeModelKey || !fitModelMesh) return;
 
     controlsRef.minDistance = 0;
 
-    await controlsRef.fitToBox(fitModelMesh, false);
+    const box = new Box3().setFromObject(fitModelMesh);
+    await controlsRef.fitToBox(box, false);
+
+    const face = fittedFace(
+      box.getSize(new Vector3()),
+      controlsRef.azimuthAngle,
+      controlsRef.polarAngle,
+    );
+    const { width, height } = get().size;
+    // fitToBox clamps to the previous maxDistance, so keep the unclamped value.
+    fitRef.current =
+      'fov' in controlsRef.camera
+        ? {
+            face,
+            distance: Math.max(1, controlsRef.getDistanceToFitBox(...face)),
+            width,
+            height,
+          }
+        : null;
 
     const fittedDistance = Math.max(1, controlsRef.distance);
 
@@ -83,13 +110,32 @@ export const CameraSync = observer(() => {
 
     void controlsRef.rotateTo(0, Math.PI / 2, true);
     void controlsRef.dollyTo(0.2, true);
-  }, [controlsRef, activeModelKey, fitModelMesh, uiManager]);
+  }, [controlsRef, activeModelKey, fitModelMesh, uiManager, get]);
 
-  // Refit from the canvas size, not window resize: Fiber has already applied the
-  // new camera aspect here, and hosts can resize the canvas without the window.
   useEffect(() => {
+    fitRef.current = null;
     void fitModel();
-  }, [fitModel, size.width, size.height]);
+  }, [fitModel]);
+
+  // A resize keeps rotation and zoom level and only moves the camera in or out.
+  // Priority -1.5 runs before the controls update (-1), so it lands this frame.
+  useFrame(({ size }) => {
+    const fit = fitRef.current;
+    if (!fit || !controlsRef || uiManager.isLeashSceneActive) return;
+    if (size.width === fit.width && size.height === fit.height) return;
+
+    const distance = Math.max(1, controlsRef.getDistanceToFitBox(...fit.face));
+    const next = keepZoom(controlsRef.distance, fit.distance, distance);
+    controlsRef.minDistance = distance * 0.8;
+    controlsRef.maxDistance = controlsRef.minDistance * 4;
+    void controlsRef.dollyTo(next, false);
+    fitRef.current = {
+      face: fit.face,
+      distance,
+      width: size.width,
+      height: size.height,
+    };
+  }, -1.5);
 
   return null;
 });

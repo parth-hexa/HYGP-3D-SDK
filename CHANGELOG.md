@@ -1,5 +1,10 @@
 # Releases
 
+## v0.2.8 - unreleased
+
+- The viewer resizes and redraws with its container on every frame of a drag. Before, the canvas only resized after the pointer paused.
+- A resize keeps the rotation and zoom level and only moves the camera in or out to keep the model framed. It no longer snaps back to a straight view.
+
 ## v0.2.7 - unreleased
 
 - Added optional frame-coalesced pattern editing for Designer. A single host reaction applies the latest UV values across both views. Placement changes and mesh binding now report separately in this mode.

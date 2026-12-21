@@ -12,6 +12,16 @@ const source = (path) =>
 const { window } = new JSDOM('');
 globalThis.DOMParser = window.DOMParser;
 
+test('a resize keeps the zoom level and frames the face that was fitted', async () => {
+  const { fittedFace, keepZoom } = await profile('viewer/utils/refit.js');
+  const size = { x: 4, y: 2, z: 1 };
+  assert.deepEqual(fittedFace(size, 0, Math.PI / 2), [4, 2, 1]);
+  assert.deepEqual(fittedFace(size, -Math.PI / 2, Math.PI / 2), [1, 2, 4]);
+  assert.deepEqual(fittedFace(size, 0, 0), [4, 1, 2]);
+  assert.equal(keepZoom(10, 10, 14), 14);
+  assert.equal(keepZoom(8, 10, 20), 16);
+});
+
 test('guide planes exist only in the flat pattern scene, behind Viewer flatPattern', () => {
   const flat = source('viewer/components/Viewer/Canvas/FlatPatternScene.tsx');
   const webbing = flat.match(/const WEBBING_MESH_NAMES = (\[[^\]]*\]);/)[1];
