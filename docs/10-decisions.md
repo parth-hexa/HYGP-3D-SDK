@@ -85,3 +85,9 @@ For rollback remove the performance prop for the three opt-ins, or restore all f
 ## v0.2.6 drag response
 
 Perspective and leash orbit use 55 ms smoothing during pure rotation only. The controls restore the original setting after each update and use it during overlapping zoom. Harness rotation uses exponential damping of 24 per second. Its reset still uses 6. Drag distance, camera limits, flat preview controls and all non-drag timers are unchanged. Roll back with Designer's matching 0.2.5 packages.
+
+## v0.2.7 live placement
+
+Designer enables performance.livePlacement on the 3D and flat viewers. A host-scoped PatternPlacementManager watches the observable placement while maps are bound. Only changes to source identity, mode and plain-webbing visibility invalidate the source observer. The first input wakes the canvases. The next Fiber frame, including a capture frame, applies the latest placement to every registered map. Matching dimensions and projection share UV calculations. Samplers, materials and raster leases remain separate. The last unbind disposes the reaction.
+
+For this mode onPatternBound reports map binding and onPlacementApplied reports a live revision. The latter releases Designer's same-grid readiness wait without starting a new load. Saved dataX viewers and hosts without the flag retain their old path. Disable the flag on both canvases to roll back placement scheduling. Revert Designer and its four matching packages together for a complete rollback.

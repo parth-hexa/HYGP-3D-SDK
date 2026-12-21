@@ -1,5 +1,10 @@
 # Releases
 
+## v0.2.7 - unreleased
+
+- Added optional frame-coalesced pattern editing for Designer. A single host reaction applies the latest UV values across both views. Placement changes and mesh binding now report separately in this mode.
+- Preview crops accept an abort signal to stop obsolete thumbnail work.
+
 ## v0.2.6 - unreleased
 
 - Shortened smoothing for mouse and one-finger orbit and harness drag. Zoom, reset and programmatic camera timing are unchanged.

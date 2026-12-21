@@ -5,6 +5,8 @@ export interface ViewerPerformance {
   idleRestoreDelay?: number;
   cacheContactShadows?: boolean;
   demandFlatPreview?: boolean;
+  /** Host provides observable live placements. Apply them once per frame. */
+  livePlacement?: boolean;
 }
 
 // Angular speed is measured in radians/second. Hysteresis keeps a single

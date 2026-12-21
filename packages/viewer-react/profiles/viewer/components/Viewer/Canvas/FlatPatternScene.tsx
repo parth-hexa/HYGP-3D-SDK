@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { flatCollarUV, type PatternStripPlacement } from '@hygp/texture-engine';
 import { createDefaultMaterial, TextureConfigurator } from '@hygp/viewer-react';
 import { useMainContext, useViewerEventSink } from '../../../host';
+import { usePatternSource } from '../../../hooks/usePatternSource';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 import { CachedAssets } from '../../../loaders/CachedAssets';
@@ -79,10 +80,7 @@ export const FlatPatternScene = observer(
     const invalidate = useThree((s) => s.invalidate);
     const { productManager } = designManager;
     const modelUrl = productManager.activeModelUrl ?? productManager.modelPath;
-    const selectedPattern = productManager.textureManager.selectedPattern;
-    const texturePath = selectedPattern?.pngImage ?? null;
-    const grid = selectedPattern?.grid ?? null;
-    const placement = selectedPattern?.placement ?? null;
+    const { grid, texturePath, placement, manager, dataX: saved } = usePatternSource();
     const scale = placement?.scale;
     const translateX = placement?.translateX;
     const translateY = placement?.translateY;
@@ -93,8 +91,8 @@ export const FlatPatternScene = observer(
           : { scale, translateX, translateY },
       [scale, translateX, translateY],
     );
-    const explicit = explicitPlacement !== null;
-    const dataX = explicit ? null : (selectedPattern?.dataX ?? null);
+    const explicit = Boolean(manager || explicitPlacement);
+    const dataX = explicit ? null : saved;
     const currentSize = explicit
       ? null
       : (productManager.sizeManager.selectedSizeData?.size ?? null);
@@ -203,10 +201,15 @@ export const FlatPatternScene = observer(
     const transform = useMemo(() => resolvePatternTransform({
       placement: explicitPlacement, dataX, currentSize, productKey,
     }), [explicitPlacement, dataX, currentSize, productKey]);
-    const pattern = usable && transform && tile ? tile.map : null;
+    const pattern = usable && (manager || transform) && tile ? tile.map : null;
 
     useLayoutEffect(() => {
-      if (!tile || !pattern || !transform) return;
+      if (!tile || !pattern) return;
+      if (manager) {
+        pattern.userData = { width: tile.width, height: tile.height, legacy: false };
+        return manager.bind(pattern, productKey, invalidate, true);
+      }
+      if (!transform) return;
       const uv = flatCollarUV(tile, {
         scale: transform.textureScale,
         translateX: transform.translateX,
@@ -215,7 +218,7 @@ export const FlatPatternScene = observer(
       pattern.repeat.set(...uv.repeat);
       pattern.offset.set(...uv.offset);
       invalidate();
-    }, [tile, pattern, transform, invalidate]);
+    }, [tile, pattern, transform, invalidate, manager, productKey]);
 
     // Runs after the hooks and effects above in this component, so any load they
     // began is still pending. Kinds with nothing pending (cached HDR) report done.

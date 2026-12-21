@@ -224,6 +224,8 @@ export interface ViewerHost {
   events?: {
     /** Called with the pattern texture once it is bound to the scene. */
     onPatternBound?: (map: Texture | null) => void;
+    /** Once per applied live revision, separate from mesh binding. */
+    onPlacementApplied?: () => void;
   };
 }
 
