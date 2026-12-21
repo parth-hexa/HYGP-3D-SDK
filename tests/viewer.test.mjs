@@ -301,6 +301,33 @@ test('pattern session applies only the newest grid and releases each lease once'
   assert.equal(leases(), 0);
 });
 
+test('a live placement moves the sampler to the same crop as a rebuilt map', async () => {
+  const { placeLiveMap } = await profile('viewer/components/Viewer/Canvas/patternMap.js');
+  const { collarStripCrop, computeUV, endUserScale } = await import('@hygp/texture-engine');
+  const { Texture } = await import('three');
+  const size = { width: 800, height: 500 };
+  const map = new Texture();
+  map.userData = { ...size, legacy: false };
+  const version = map.version;
+  for (const scale of [0.36, 1, 1.7, 2.5]) {
+    const placement = { scale, translateX: -0.3, translateY: 0.4 };
+    placeLiveMap(map, placement, 'DOG_COLLAR');
+    const crop = collarStripCrop(size.width, size.height, { ...placement, scale: endUserScale(scale) });
+    const mod = (n) => n - Math.floor(n);
+    for (const v of [0, 0.5, 1]) {
+      const u = 0.37;
+      assert.ok(Math.abs(mod(map.offset.x + u * map.repeat.x) - mod((crop.sx + u * crop.sh) / size.width)) < 1e-9);
+      assert.ok(Math.abs(mod(map.offset.y + v * map.repeat.y) - mod((crop.sy + v * crop.sh) / size.height)) < 1e-9);
+    }
+  }
+  map.userData = { ...size, legacy: true };
+  placeLiveMap(map, { scale: 1.5, translateX: 0.6, translateY: -0.6 }, 'HARNESS');
+  const uv = computeUV(size, 1.5, 0.6, -0.6, true);
+  assert.deepEqual([map.repeat.x, map.repeat.y], uv.repeat);
+  assert.deepEqual([map.offset.x, map.offset.y], uv.offset);
+  assert.equal(map.version, version, 'no texture upload');
+});
+
 test('collar strip SVG matches the pre-SDK output fixture', async () => {
   const fixture = JSON.parse(readFileSync('tests/fixtures/collar-strip.json', 'utf8'));
   const { input, output } = fixture;

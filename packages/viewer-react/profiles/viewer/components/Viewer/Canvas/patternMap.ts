@@ -3,6 +3,8 @@
 // caller owns and never caches. A dataX selection reads and writes the
 // generated texture cache, which owns its maps.
 import {
+  computeUV,
+  flatCollarUV,
   type PatternStripPlacement,
   resolveEndUserTransform,
   resolveExplicitTransform,
@@ -84,6 +86,74 @@ export async function loadFlatTile(
       mipmaps: true,
     }),
   };
+}
+
+/**
+ * Map for a placement that changes live. It is built once per source and then
+ * moved by placeLiveMap. The caller owns it.
+ */
+export async function loadLiveMap({
+  grid,
+  texturePath,
+  legacy,
+  productKey,
+  rasterHeight,
+  maxEdge,
+}: {
+  grid: PatternGridInput | null;
+  texturePath: string | null;
+  /** Harness and bandana sample the full grid. Other products sample one tile. */
+  legacy: boolean;
+  productKey?: string;
+  rasterHeight: number;
+  maxEdge: number;
+}): Promise<THREE.Texture> {
+  if (!legacy) {
+    const { map, width, height } = await loadFlatTile(grid, texturePath, maxEdge);
+    map.userData = { width, height, legacy };
+    return map;
+  }
+  const source = grid ?? (await loadStripGrid(texturePath));
+  const map = await buildPatternMap({
+    grid: source,
+    transform: resolveExplicitTransform({ scale: 1, translateX: 0, translateY: 0 }, true),
+    productKey,
+    rasterHeight,
+    maxEdge,
+  });
+  map.userData = { width: source.width, height: source.height, legacy };
+  return map;
+}
+
+/** Sets repeat and offset of a loadLiveMap map. Same crop as a rebuilt map. */
+export function placeLiveMap(
+  map: THREE.Texture,
+  placement: PatternStripPlacement,
+  productKey?: string,
+): void {
+  const { width, height, legacy } = map.userData as {
+    width: number;
+    height: number;
+    legacy: boolean;
+  };
+  const { textureScale, translateX, translateY } = resolveExplicitTransform(
+    placement,
+    legacy,
+  );
+  const uv = legacy
+    ? computeUV(
+        { width, height },
+        textureScale,
+        translateX,
+        translateY,
+        productKey === 'HARNESS' || productKey === 'BANDANA',
+      )
+    : flatCollarUV(
+        { width, height },
+        { scale: textureScale, translateX, translateY },
+      );
+  map.repeat.set(...uv.repeat);
+  map.offset.set(...uv.offset);
 }
 
 /** Builds a fresh pattern map from a ready grid or the image URL. The caller owns the result. */

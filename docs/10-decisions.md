@@ -67,3 +67,7 @@ The canonical files live in `packages/viewer-react/assets`. The SDK ships the or
 ## v0.2.2 flat collar continuity
 
 Repeating a cropped strip at integer V coordinates cut through artwork whenever the crop height differed from one tile. The flat preview now uses one full tile and derives its repeat and offset from the End User crop. The center strip retains its placement, and the surrounding area continues to sample the same artwork. Only the flat view owns this sampler. The 3D cache and saved pattern remain unchanged. The flat collar test covers both crop boundaries, fractional zoom and the scale cap. Roll back by restoring the matching Designer 0.2.1 archives and manifests.
+
+## v0.2.4 live webbing placement
+
+An explicit `placement` is a live edit. `PatternWebbing` loads the map once per source and `place` sets repeat and offset, with no rasterizing or texture upload per slider event. Collar, leash and martingale sample one full tile, as the flat view does since 0.2.2. Harness and bandana keep the full grid and the same UV values as before. Inside V 0 to 1 the tile sampler shows the same crop as the old cropped map. Outside it the artwork continues instead of restarting at the crop edge. The dataX path used by End User still builds cropped maps. The webbing UV range of the real models and the on-screen result still need a visual check. Roll back with the matching 0.2.3 archives and manifests.

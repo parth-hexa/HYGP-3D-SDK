@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.4 - unreleased
+
+- Pattern zoom and movement now update the 3D webbing live. An explicit placement loads one map per pattern and moves its sampler instead of rebuilding the map, which was cancelled on every slider event and only applied once the drag stopped. dataX placements, thumbnails and saved values are unchanged.
+
 ## v0.2.3 - unreleased
 
 - The 3D viewer refits the model when its canvas size changes instead of on `window` resize. Hosts that resize the viewer pane no longer need to dispatch a resize event.

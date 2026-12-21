@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { useMainContext, useViewerEventSink } from '../../../host';
 import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
-import { loadPatternMap } from './patternMap';
+import { loadLiveMap, loadPatternMap, placeLiveMap } from './patternMap';
 
 interface BindingProps
   extends
@@ -94,12 +94,34 @@ export function PatternBinding({
     },
     [explicit, onTextureReadyChange, showLoadingIndicator, uiManager],
   );
-  const load = useCallback(
+  const legacy = Boolean(useLegacyBandanaTransform || useLegacyHarnessTransform);
+  // An explicit placement is a live edit: the map is loaded once per source and
+  // place moves its sampler. So load must not depend on the placement.
+  const loadLive = useCallback(
+    (maxEdge: number) =>
+      loadLiveMap({
+        grid,
+        texturePath,
+        legacy,
+        productKey,
+        rasterHeight,
+        maxEdge,
+      }),
+    [grid, texturePath, legacy, productKey, rasterHeight],
+  );
+  const place = useMemo(
+    () =>
+      explicitPlacement
+        ? (map: THREE.Texture) =>
+            placeLiveMap(map, explicitPlacement, productKey)
+        : undefined,
+    [explicitPlacement, productKey],
+  );
+  const loadSaved = useCallback(
     (maxEdge: number) =>
       loadPatternMap({
         texturePath,
         grid,
-        placement: explicitPlacement,
         dataX,
         currentSize,
         productKey,
@@ -111,7 +133,6 @@ export function PatternBinding({
     [
       texturePath,
       grid,
-      explicitPlacement,
       dataX,
       currentSize,
       productKey,
@@ -125,7 +146,8 @@ export function PatternBinding({
       mesh={mesh}
       side={side}
       normalRepeat={normalRepeat}
-      load={load}
+      load={explicit ? loadLive : loadSaved}
+      place={place}
       ownsSource={explicit}
       normalMap={normalMap}
       envMap={envMap ?? hdr}

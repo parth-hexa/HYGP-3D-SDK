@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TextureConfigurator } from './sampler.js';
@@ -37,12 +37,17 @@ export interface WebbingProps {
    * clones the result, so the loader keeps its own source.
    */
   ownsSource?: boolean;
+  /**
+   * Moves the sampler of the loaded map without reloading it. Runs before paint
+   * when the map or this callback changes, so keep it stable between placements.
+   */
+  place?: (map: THREE.Texture) => void;
   begin?: () => (current: boolean) => void;
   onReady?: (ready: boolean) => void;
   /**
    * Fired from an effect after the map is committed to the material, with the
    * map, or null when the load failed or gave nothing. Not fired before the first
-   * load. One PatternWebbing mounts per mesh, so a harness fires once per mesh.
+   * load. Fired again when place changes. One PatternWebbing mounts per mesh, so a harness fires once per mesh.
    */
   onBound?: (map: THREE.Texture | null) => void;
 }
@@ -56,11 +61,12 @@ export function PatternWebbing({
   normalRepeat = [5, 5],
   load,
   ownsSource = false,
+  place,
   begin,
   onReady,
   onBound,
 }: WebbingProps) {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
   const material = useMemo(() => createDefaultMaterial(), []);
   const [loaded, setLoaded] = useState<{ map: THREE.Texture | null } | null>(
     null,
@@ -113,9 +119,16 @@ export function PatternWebbing({
   }, [gl, anisotropy, load, begin, onReady, ownsSource]);
   useEffect(() => () => map?.dispose(), [map]);
   useMaterialConfig({ material, envMap, side, normalMap: normal, map });
+  // Layout effect: a new map is placed before useMaterialConfig binds it.
+  // repeat and offset are uniforms, so this uploads nothing to the GPU.
+  useLayoutEffect(() => {
+    if (!map || !place) return;
+    place(map);
+    invalidate();
+  }, [map, place, invalidate]);
   // Declared after useMaterialConfig so the map is on the material when this runs.
   useEffect(() => {
     if (loaded) onBoundRef.current?.(loaded.map);
-  }, [loaded]);
+  }, [loaded, place]);
   return <Webbing mesh={mesh} material={material} />;
 }
