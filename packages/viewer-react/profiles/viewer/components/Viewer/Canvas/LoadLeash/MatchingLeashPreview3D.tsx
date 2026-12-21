@@ -65,7 +65,7 @@ export const MatchingLeashPreview3D = observer(
     const { design3DManager, designManager } = useMainContext();
     const { loads } = useViewerEventSink();
     const { productManager } = designManager;
-    const { camera } = useThree();
+    const camera = useThree((s) => s.camera);
 
     const matchingVariant = productManager.matchingLeashVariant;
     const modelUrl = matchingVariant?.model ?? null;

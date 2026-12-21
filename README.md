@@ -1,6 +1,6 @@
 # HYGP rendering SDK
 
-Private npm workspace for the B2B portal, Designer, End User and the order Lambda. Version 0.2.4 ships one `Viewer`; the [decision record](docs/10-decisions.md) explains the opt-in features, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
+Private npm workspace for the B2B portal, Designer, End User and the order Lambda. Version 0.2.5 ships one `Viewer`; the [decision record](docs/10-decisions.md) explains the opt-in features, rollout switches and open verification work. See [AGENTS.md](AGENTS.md) before changing the contracts.
 
 ## Build and validate
 

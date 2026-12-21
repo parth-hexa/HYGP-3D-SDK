@@ -276,13 +276,14 @@ export class MeshManager {
     return this.getGroupByKey(key) ?? undefined;
   }
 
-  getVisibleMeshCenter(key: string): THREE.Vector3 | null {
+  getVisibleMeshCenter(key: string, target = new THREE.Vector3()): THREE.Vector3 | null {
     const variant = this.getVariantByKey(key);
     if (!variant) {
       return null;
     }
 
-    return this._visibleStates[variant].center?.clone() ?? null;
+    const center = this._visibleStates[variant].center;
+    return center ? target.copy(center) : null;
   }
 
   calculateYOffset(
@@ -364,8 +365,12 @@ export class MeshManager {
 
     group.updateMatrixWorld(true);
 
+    const byName = new Map<string, THREE.Object3D>();
+    group.traverse((node) => {
+      if (!byName.has(node.name)) byName.set(node.name, node);
+    });
     for (const meshName of allMeshNames) {
-      const child = group.getObjectByName(meshName);
+      const child = byName.get(meshName);
       if (!(child instanceof THREE.Mesh)) continue;
       const mesh = child as THREE.Mesh<
         THREE.BufferGeometry,

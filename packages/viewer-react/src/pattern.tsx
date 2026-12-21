@@ -30,7 +30,7 @@ export interface WebbingProps {
   normalMap: THREE.Texture | null;
   side?: THREE.Side;
   normalRepeat?: [number, number];
-  load: (maxEdge: number) => Promise<THREE.Texture | null>;
+  load: (maxEdge: number, signal: AbortSignal) => Promise<THREE.Texture | null>;
   /**
    * True when load returns a map the component owns. The map is used as is and
    * disposed when it is superseded or the component unmounts. False (default)
@@ -66,7 +66,8 @@ export function PatternWebbing({
   onReady,
   onBound,
 }: WebbingProps) {
-  const { gl, invalidate } = useThree();
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const material = useMemo(() => createDefaultMaterial(), []);
   const [loaded, setLoaded] = useState<{ map: THREE.Texture | null } | null>(
     null,
@@ -91,12 +92,14 @@ export function PatternWebbing({
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     let active = true;
+    const abort = new AbortController();
     const finish = begin?.();
     onReady?.(false);
     async function run() {
       try {
         const source = await load(
           Math.min(gl.capabilities.maxTextureSize, 4096),
+          abort.signal,
         );
         if (!active) {
           if (ownsSource) source?.dispose();
@@ -115,6 +118,7 @@ export function PatternWebbing({
     void run();
     return () => {
       active = false;
+      abort.abort();
     };
   }, [gl, anisotropy, load, begin, onReady, ownsSource]);
   useEffect(() => () => map?.dispose(), [map]);

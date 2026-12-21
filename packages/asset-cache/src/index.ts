@@ -47,7 +47,13 @@ export class AssetCache<T> {
     }
   }
 
-  async acquire(source: Source, signal?: AbortSignal): Promise<Lease<T>> {
+  async acquire(
+    source: Source,
+    signal?: AbortSignal,
+    // A session may already hold a decoded input. Never retain that input
+    // in the cache key or beyond the duration of the load.
+    load = this.load,
+  ): Promise<Lease<T>> {
     if (this.closed || signal?.aborted) throw Error('ABORTED');
     const key = JSON.stringify([source.url, source.version ?? null]);
     let item = this.entries.get(key);
@@ -62,7 +68,7 @@ export class AssetCache<T> {
         loaded: false,
         retired: false,
         promise: Promise.resolve()
-          .then(() => this.load(e.source, controller.signal))
+          .then(() => load(e.source, controller.signal))
           .then((value) => {
             e.loaded = true;
             if (e.retired) {

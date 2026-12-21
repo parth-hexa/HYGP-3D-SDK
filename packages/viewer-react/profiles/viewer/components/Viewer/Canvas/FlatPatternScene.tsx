@@ -19,6 +19,7 @@ import { useMyHdr } from '../../../hooks/useMyHdr';
 import { useMyTexture } from '../../../hooks/useMyTexture';
 import { CachedAssets } from '../../../loaders/CachedAssets';
 import { updateOrthographicClipPlanes } from '../../../utils/cameraClipPlanes';
+import { rastersFor } from '../../../loaders/RasterSession';
 import { loadFlatTile, resolvePatternTransform } from './patternMap';
 
 const WEBBING_MESH_NAMES = ['Red', 'Yellow', 'Green'];
@@ -69,9 +70,13 @@ interface FlatBuild {
 
 export const FlatPatternScene = observer(
   ({ showGuide = false }: { showGuide?: boolean }) => {
-    const { designManager } = useMainContext();
+    const host = useMainContext();
+    const session = rastersFor(host);
+    const { designManager } = host;
     const { loads } = useViewerEventSink();
-    const { gl, size } = useThree();
+    const gl = useThree((s) => s.gl);
+    const size = useThree((s) => s.size);
+    const invalidate = useThree((s) => s.invalidate);
     const { productManager } = designManager;
     const modelUrl = productManager.activeModelUrl ?? productManager.modelPath;
     const selectedPattern = productManager.textureManager.selectedPattern;
@@ -177,7 +182,9 @@ export const FlatPatternScene = observer(
         return;
       }
       let active = true;
-      loadFlatTile(grid, texturePath, maxEdge).then(
+      const abort = new AbortController();
+      const end = loads.beginTexture();
+      loadFlatTile(grid, texturePath, maxEdge, abort.signal, session).then(
         (next) => {
           if (!active) {
             next.map.dispose();
@@ -187,9 +194,9 @@ export const FlatPatternScene = observer(
           setTile(next);
         },
         () => { if (active) setTile(null); },
-      );
-      return () => { active = false; };
-    }, [usable, grid, texturePath, maxEdge, anisotropy]);
+      ).finally(end);
+      return () => { active = false; abort.abort(); end(); };
+    }, [usable, grid, texturePath, maxEdge, anisotropy, loads, session]);
 
     useEffect(() => () => tile?.map.dispose(), [tile]);
 
@@ -207,7 +214,8 @@ export const FlatPatternScene = observer(
       });
       pattern.repeat.set(...uv.repeat);
       pattern.offset.set(...uv.offset);
-    }, [tile, pattern, transform]);
+      invalidate();
+    }, [tile, pattern, transform, invalidate]);
 
     // Runs after the hooks and effects above in this component, so any load they
     // began is still pending. Kinds with nothing pending (cached HDR) report done.
@@ -222,14 +230,16 @@ export const FlatPatternScene = observer(
         material.envMap = hdr;
         material.needsUpdate = true;
       }
-    }, [pattern, normal, hdr, flatGroup]);
+      invalidate();
+    }, [pattern, normal, hdr, flatGroup, invalidate]);
 
     useEffect(() => {
       if (!flatGroup) return;
       flatGroup.traverse((child) => {
         if (child.name === 'greenplane') child.visible = showGuide;
       });
-    }, [flatGroup, showGuide]);
+      invalidate();
+    }, [flatGroup, showGuide, invalidate]);
 
     // Centre and clip on the Green mesh, as the Designer orthographic branch did.
     useEffect(() => {
@@ -244,7 +254,8 @@ export const FlatPatternScene = observer(
       const center = box.getCenter(new THREE.Vector3());
       controls.setTarget(center.x, center.y, center.z, false);
       updateOrthographicClipPlanes(controls, box);
-    }, [flatGroup]);
+      invalidate();
+    }, [flatGroup, invalidate]);
 
     return (
       <>

@@ -1,4 +1,22 @@
 import { Vector3, type Object3D } from 'three';
+// Each Fiber root owns its own render barrier, including simultaneous flat
+// and perspective canvases. A sync snapshot never returns a low-res frame.
+type Barrier = { ready(): boolean; render(): void };
+const barriers = new WeakMap<HTMLCanvasElement, Barrier>();
+export function registerCaptureBarrier(canvas: HTMLCanvasElement, barrier: Barrier) {
+  barriers.set(canvas, barrier);
+  return () => {
+    if (barriers.get(canvas) === barrier) barriers.delete(canvas);
+  };
+}
+
+export function snapshotCanvas(canvas: HTMLCanvasElement) {
+  const barrier = barriers.get(canvas);
+  if (barrier && !barrier.ready()) return null;
+  barrier?.render();
+  return canvas.toDataURL('image/png');
+}
+
 // The host freezes controls and chooses the active camera before calling.
 export async function captureFrame(
   source: HTMLCanvasElement,
@@ -6,6 +24,16 @@ export async function captureFrame(
   backgroundColor = preset === 'download' ? 'transparent' : '#e7e5e5',
 ): Promise<Blob | null> {
   if (!source.width || !source.height) return null;
+  const barrier = barriers.get(source);
+  if (barrier) {
+    const deadline = performance.now() + 15000;
+    while (!barrier.ready()) {
+      if (performance.now() >= deadline) return null;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (barriers.get(source) !== barrier) return null;
+    }
+    barrier.render();
+  }
   const sourceWidth = source.width;
   const sourceHeight = source.height;
 

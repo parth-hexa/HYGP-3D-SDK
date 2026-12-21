@@ -1,4 +1,5 @@
-import { Bloom, EffectComposer, N8AO } from '@react-three/postprocessing';
+import { EffectComposer } from '../../../../FrameQuality';
+import { Bloom, N8AO } from '@react-three/postprocessing';
 import { observer } from 'mobx-react-lite';
 import { BlendFunction } from 'postprocessing';
 import { useRef } from 'react';

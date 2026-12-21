@@ -14,6 +14,8 @@ export const LOAD_KINDS: readonly LoadKind[] = [
 ];
 
 export interface LoadTracker {
+  readonly pendingTextures: number;
+  beginTexture(): () => void;
   /** Holds one load of kind pending. The returned end() is idempotent. */
   begin(kind: LoadKind): () => void;
   /** Reports true for every tracked kind with nothing pending. */
@@ -45,7 +47,14 @@ export function createLoadTracker(
     return set;
   };
 
+  const textures = new Set<object>();
   return {
+    get pendingTextures() { return textures.size; },
+    beginTexture() {
+      const token = {};
+      textures.add(token);
+      return () => { textures.delete(token); };
+    },
     begin(kind) {
       const set = setFor(kind);
       const wasIdle = set.size === 0;
@@ -67,6 +76,7 @@ export function createLoadTracker(
       }
     },
     abort() {
+      textures.clear();
       for (const kind of kinds) setFor(kind).clear();
       for (const kind of kinds) emit(kind, true);
     },

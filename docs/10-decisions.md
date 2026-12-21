@@ -71,3 +71,13 @@ Repeating a cropped strip at integer V coordinates cut through artwork whenever 
 ## v0.2.4 live webbing placement
 
 An explicit `placement` is a live edit. `PatternWebbing` loads the map once per source and `place` sets repeat and offset, with no rasterizing or texture upload per slider event. Collar, leash and martingale sample one full tile, as the flat view does since 0.2.2. Harness and bandana keep the full grid and the same UV values as before. Inside V 0 to 1 the tile sampler shows the same crop as the old cropped map. Outside it the artwork continues instead of restarting at the crop edge. The dataX path used by End User still builds cropped maps. The webbing UV range of the real models and the on-screen result still need a visual check. Roll back with the matching 0.2.3 archives and manifests.
+
+## v0.2.5 viewer performance
+
+Designer opts in through the stable performance prop on both viewers. At sustained angular speeds of 0.35 and 2.5 radians per second, the normal and fast scales are 0.90 and 0.85. After 120 ms of quiet the full display DPR returns. The existing maximum of 1.5 and a floor of 1 keep standard-density screens at native resolution. The static flat canvas invalidates on sampler, material, guide, control and sizing changes. Camera orbit leaves the contact shadow intact. Changed visible geometry and harness poses refresh the depth pass and settle to a cached frame.
+
+Capture uses the owning Fiber root and resizes composer buffers before readback. Synchronous snapshots return null while assets are pending. Async captures wait up to 15 seconds for readiness. Existing WebP output sizes, camera presets and screenshot visibility rules remain unchanged.
+
+Raster work is keyed by host, grid identity and crop parameters. Each map releases its lease on disposal. The 64 MiB raster budget excludes active leases from eviction. The source caches use estimated bytes and entry limits, retaining at least the newest source for Suspense retries. Eviction drops references without disposing geometry or maps used by other scenes. These estimates are not hard GPU memory limits.
+
+For rollback remove the performance prop for the three opt-ins, or restore all four matching Designer 0.2.4 archives and manifests. Verify motion, shadow placement and capture parity on reference models before rollout.

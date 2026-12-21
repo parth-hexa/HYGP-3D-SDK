@@ -11,7 +11,8 @@ export const CameraSync = observer(() => {
     designManager: { productManager },
     uiManager,
   } = useMainContext();
-  const { camera, size } = useThree();
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const controlsRef = cameraManager.controllRef;
   const activeModelKey = productManager.activeModelKey;
   const fitModelMesh = meshManager.fitModelMesh;

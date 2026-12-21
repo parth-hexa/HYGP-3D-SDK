@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Texture, TextureLoader } from 'three';
+import { Group, Texture, TextureLoader } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 
@@ -17,7 +17,7 @@ test('asset loaders share concurrent work and retry after a failure', async (t) 
     let calls = 0;
     t.mock.method(Loader.prototype, 'loadAsync', async () => {
       if (++calls === 1) throw Error('offline');
-      return new Texture();
+      return Loader === GLTFLoader ? { scene: new Group() } : new Texture();
     });
     const url = '/synthetic/' + load;
     const failed = await Promise.all([

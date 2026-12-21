@@ -1,3 +1,4 @@
+import { RetentionCache } from './RetentionCache';
 import { useEffect } from 'react';
 import { type TextureTransformResult } from '@hygp/texture-engine';
 import { type GridSVGData } from '@hygp/texture-engine/browser';
@@ -9,27 +10,43 @@ const _textureLoader = new THREE.TextureLoader();
 const _hdrLoader = new HDRLoader();
 const _gltfLoader = new GLTFLoader();
 
-const _textureCache = new Map<string, THREE.Texture>();
+const MiB = 1024 * 1024;
+function textureBytes(texture: THREE.Texture) {
+  const image = texture.image as { width?: number; height?: number; data?: ArrayBufferView } | null;
+  return image?.data?.byteLength ?? (image?.width ?? 0) * (image?.height ?? 0) * 4;
+}
+const _textureCache = new RetentionCache<THREE.Texture>(48, textureBytes, 96 * MiB);
 const _textureLoading = new Map<string, Promise<THREE.Texture>>();
 
-const _hdrCache = new Map<string, THREE.Texture>();
+const _hdrCache = new RetentionCache<THREE.Texture>(8, textureBytes, 64 * MiB);
 const _hdrLoading = new Map<string, Promise<THREE.Texture>>();
 
-const _gltfCache = new Map<string, GLTF>();
+const _gltfCache = new RetentionCache<GLTF>(16, ({ scene }) => {
+  const seen = new Set<THREE.BufferGeometry>();
+  let bytes = 0;
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh) || seen.has(node.geometry)) return;
+    const geometry: THREE.BufferGeometry = node.geometry;
+    seen.add(geometry);
+    for (const attr of Object.values(geometry.attributes)) bytes += attr.array.byteLength;
+    bytes += geometry.index?.array.byteLength ?? 0;
+  });
+  return bytes;
+}, 128 * MiB);
 const _gltfLoading = new Map<string, Promise<GLTF>>();
 
 const _fontCache = new Map<string, FontFace>();
 const _fontLoading = new Map<string, Promise<FontFace>>();
 
-const _gridSvgCache = new Map<string, GridSVGData>();
+const _gridSvgCache = new RetentionCache<GridSVGData>(24, (grid) => grid.svgString.length * 2, 32 * MiB);
 const _gridSvgLoading = new Map<string, Promise<GridSVGData>>();
 
-const _generatedTextureCache = new Map<string, THREE.Texture>();
+const _generatedTextureCache = new RetentionCache<THREE.Texture>(24, textureBytes, 64 * MiB);
 
-const _textureErrors = new Map<string, unknown>();
-const _hdrErrors = new Map<string, unknown>();
-const _gltfErrors = new Map<string, unknown>();
-const _fontErrors = new Map<string, unknown>();
+const _textureErrors = new RetentionCache<unknown>(32, () => 0);
+const _hdrErrors = new RetentionCache<unknown>(32, () => 0);
+const _gltfErrors = new RetentionCache<unknown>(32, () => 0);
+const _fontErrors = new RetentionCache<unknown>(32, () => 0);
 
 export type AssetStatus = {
   isLoading: boolean;

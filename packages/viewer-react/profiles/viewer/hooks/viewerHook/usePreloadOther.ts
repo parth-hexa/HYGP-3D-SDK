@@ -13,11 +13,16 @@ import {
 const OTHER_TEXTURES = ['plasticLogo.png'];
 const OTHER_HDRS = ['photo_studio_01_1k.hdr'];
 
-const loadAllModels = async (modelUrls: string[]) => {
-  await Promise.allSettled(
-    modelUrls.map((modelUrl) => CachedAssets.loadModel(modelUrl)),
-  );
-};
+export async function loadAllModels(modelUrls: string[], active: () => boolean) {
+  const queue = [...new Set(modelUrls)];
+  async function worker() {
+    while (active() && queue.length) {
+      const url = queue.shift()!;
+      if (!CachedAssets.getModel(url)) await CachedAssets.loadModel(url);
+    }
+  }
+  await Promise.allSettled([worker(), worker()]);
+}
 
 const loadOtherHdrs = async (hdrUrls: string[]) => {
   await Promise.allSettled(
@@ -39,6 +44,7 @@ export const usePreloadOther = () => {
   const timeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let mounted = true;
     const disposer = reaction(
       () => ({
         is3DLoading: uiManager.is3DLoading,
@@ -47,12 +53,12 @@ export const usePreloadOther = () => {
         key: productManager.productId,
         modelsKey: productManager.allModels.join('|'),
       }),
-      ({ key, modelsKey, isDefaultLoaded, is3DLoading }) => {
-        if (!isDefaultLoaded) {
+      ({ key, modelsKey, isDefaultLoaded, is3DLoading, isDataLoading }) => {
+        if (is3DLoading || isDataLoading || !isDefaultLoaded) {
+          preloadedSignature.current = null;
+          if (timeoutRef.current) clearTimeout(timeoutRef.current);
           return;
         }
-
-        if (is3DLoading) return;
 
         const resolve = (file: string) => resolveAssetUrl(assetBasePath, file);
         const signature = `${key}:${modelsKey}`;
@@ -63,7 +69,8 @@ export const usePreloadOther = () => {
         preloadedSignature.current = signature;
         const loadOtherAssets = async () => {
           await Promise.all([
-            loadAllModels(productManager.allModels.map(resolve)),
+            loadAllModels(productManager.allModels.map(resolve), () =>
+              mounted && preloadedSignature.current === signature && !uiManager.is3DLoading),
             loadOtherTextures(OTHER_TEXTURES.map(resolve)),
             loadOtherHdrs(OTHER_HDRS.map(resolve)),
           ]);
@@ -82,13 +89,15 @@ export const usePreloadOther = () => {
     );
 
     return () => {
+      mounted = false;
+      preloadedSignature.current = null;
       disposer();
 
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [productManager, uiManager]);
+  }, [assetBasePath, productManager, uiManager]);
 
   useEffect(() => {
     const disposer = reaction(

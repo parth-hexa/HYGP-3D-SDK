@@ -97,9 +97,11 @@ export function rasterizeGrid(
   svgString: string,
   targetHeight: number,
   maxTextureSize = 4096,
+  signal?: AbortSignal,
 ): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     try {
+      signal?.throwIfAborted();
       const parser = new DOMParser();
       const svgDoc = parser.parseFromString(svgString, 'image/svg+xml');
       const svgElem = svgDoc.documentElement;
@@ -132,18 +134,9 @@ export function rasterizeGrid(
       const blob = new Blob([svgText], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
 
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('Failed to load SVG image'));
-      };
-
-      img.src = url;
+      loadImageFromUrl(url, signal)
+        .then(resolve, (error) => reject(signal?.aborted ? error : Error('Failed to load SVG image')))
+        .finally(() => URL.revokeObjectURL(url));
     } catch (err) {
       reject(err);
     }
@@ -291,6 +284,7 @@ function loadImageFromUrl(
 
     const onAbort = () => {
       cleanup();
+      img.removeAttribute('src');
       reject(new DOMException('The operation was aborted.', 'AbortError'));
     };
 
@@ -358,7 +352,9 @@ export async function renderPattern(
   product: string | undefined,
   rasterHeight: number,
   maxEdge: number,
+  signal?: AbortSignal,
 ) {
+  signal?.throwIfAborted();
   const { textureScale, translateX, translateY, useLegacyUvTransform } =
     transform;
   const wide = product === 'HARNESS' || product === 'BANDANA';
@@ -366,6 +362,7 @@ export async function renderPattern(
     return {
       image: await loadImageFromUrl(
         'data:image/svg+xml,' + encodeURIComponent(grid.svgString),
+        signal,
       ),
       uv: computeUV(grid, textureScale, translateX, translateY, wide),
       centered: wide,
@@ -374,7 +371,7 @@ export async function renderPattern(
   }
   const crop = buildCroppedSVG(grid, translateX, translateY, textureScale, 1);
   return {
-    image: await rasterizeGrid(crop.svg, rasterHeight, maxEdge),
+    image: await rasterizeGrid(crop.svg, rasterHeight, maxEdge, signal),
     uv: computeUV(crop, 1, 0, 0, wide),
     centered: false,
     mipmaps: false,
