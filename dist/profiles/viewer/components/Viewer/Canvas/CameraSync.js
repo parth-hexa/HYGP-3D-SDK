@@ -8,7 +8,6 @@ import { fittedFace, keepZoom } from '../../../utils/refit.js';
 export const CameraSync = observer(() => {
     const { design3DManager: { cameraManager, meshManager }, designManager: { productManager }, uiManager, } = useMainContext();
     const camera = useThree((s) => s.camera);
-    const get = useThree((s) => s.get);
     const controlsRef = cameraManager.controllRef;
     const activeModelKey = productManager.activeModelKey;
     const fitModelMesh = meshManager.fitModelMesh;
@@ -47,7 +46,7 @@ export const CameraSync = observer(() => {
     ]);
     const activeFeatureRef = useRef(productManager.activeFeature);
     activeFeatureRef.current = productManager.activeFeature;
-    // The last full fit: what was framed, how far away and at which canvas size.
+    // The last full fit: what was framed, how far away and at which view aspect.
     const fitRef = useRef(null);
     const fitModel = useCallback(async () => {
         if (uiManager.isLeashSceneActive)
@@ -58,15 +57,13 @@ export const CameraSync = observer(() => {
         const box = new Box3().setFromObject(fitModelMesh);
         await controlsRef.fitToBox(box, false);
         const face = fittedFace(box.getSize(new Vector3()), controlsRef.azimuthAngle, controlsRef.polarAngle);
-        const { width, height } = get().size;
         // fitToBox clamps to the previous maxDistance, so keep the unclamped value.
         fitRef.current =
             'fov' in controlsRef.camera
                 ? {
                     face,
                     distance: Math.max(1, controlsRef.getDistanceToFitBox(...face)),
-                    width,
-                    height,
+                    aspect: controlsRef.camera.aspect,
                 }
                 : null;
         const fittedDistance = Math.max(1, controlsRef.distance);
@@ -81,18 +78,22 @@ export const CameraSync = observer(() => {
         controlsRef.azimuthAngle = Math.atan2(Math.sin(angle), Math.cos(angle));
         void controlsRef.rotateTo(0, Math.PI / 2, true);
         void controlsRef.dollyTo(0.2, true);
-    }, [controlsRef, activeModelKey, fitModelMesh, uiManager, get]);
+    }, [controlsRef, activeModelKey, fitModelMesh, uiManager]);
     useEffect(() => {
         fitRef.current = null;
         void fitModel();
     }, [fitModel]);
     // A resize keeps rotation and zoom level and only moves the camera in or out.
+    // Compare the camera's aspect: state.size stays put until a resize settles.
     // Priority -1.5 runs before the controls update (-1), so it lands this frame.
-    useFrame(({ size }) => {
+    useFrame(() => {
         const fit = fitRef.current;
         if (!fit || !controlsRef || uiManager.isLeashSceneActive)
             return;
-        if (size.width === fit.width && size.height === fit.height)
+        if (!('fov' in controlsRef.camera))
+            return;
+        const { aspect } = controlsRef.camera;
+        if (aspect === fit.aspect)
             return;
         const distance = Math.max(1, controlsRef.getDistanceToFitBox(...fit.face));
         const next = keepZoom(controlsRef.distance, fit.distance, distance);
@@ -102,8 +103,7 @@ export const CameraSync = observer(() => {
         fitRef.current = {
             face: fit.face,
             distance,
-            width: size.width,
-            height: size.height,
+            aspect,
         };
     }, -1.5);
     return null;

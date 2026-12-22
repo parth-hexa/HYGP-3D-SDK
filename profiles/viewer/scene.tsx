@@ -15,7 +15,7 @@ import { useHandGestureIntro } from './hooks/useHandGestureIntro';
 import { useModelStartAnimation } from './hooks/useModelStartAnimation';
 import { CameraFeatureAnimation } from './components/Viewer/Canvas/CameraFeatureAnimation';
 import { CameraSync } from './components/Viewer/Canvas/CameraSync';
-import { ResizeSync } from './components/Viewer/Canvas/ResizeSync';
+import { ResizeSync, SETTLED_RESIZE } from './components/Viewer/Canvas/ResizeSync';
 import { MatchingLeashPreview3D } from './components/Viewer/Canvas/LoadLeash/MatchingLeashPreview3D';
 import RenderModelByComponent from './components/Viewer/Canvas/RenderModelByComponent';
 import LoadEnvironment from './components/Viewer/Canvas/SceneEnvironment';
@@ -299,6 +299,7 @@ export function useConfiguratorCanvas({
       }}
       shadows
       dpr={adaptive ? MAX_DPR : dpr}
+      resize={SETTLED_RESIZE}
       fallback={fallback}
       onCreated={handleCreated}>
       {!design3DManager.isTakingScreenshot && (
@@ -398,7 +399,7 @@ export const FlatPatternCanvas = observer(function FlatPatternCanvas({
       fallback={fallback}
       onCreated={handleCreated}>
       <color attach="background" args={['#E7E5E4']} />
-      <ResizeSync />
+      <ResizeSync live />
       <FrameQuality />
       <Suspense fallback={null}>
         <FlatPatternScene showGuide={showGuide} />
