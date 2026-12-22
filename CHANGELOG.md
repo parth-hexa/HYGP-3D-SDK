@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.12
+
+- Added the opt-in endUserHarnessPreview setting for the portal. Dragging follows the End User harness and releasing returns tilt to neutral while preserving horizontal rotation.
+
 ## v0.2.11 - unreleased
 
 - Resizing the viewer no longer drops frames. While the size is moving, the 3D view keeps its buffers and stretches the canvas with a matching projection. It reallocates once, 150 ms after the size settles, so it can look slightly soft while growing. The flat pattern view still resizes live.

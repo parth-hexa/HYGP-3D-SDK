@@ -27,6 +27,8 @@ export interface ViewerProps {
   performance?: import('./state/performance').ViewerPerformance;
   /** Automatic camera auto-rotation during the design step. */
   introRotation?: boolean;
+  /** End User harness drag response and pitch return on release. */
+  endUserHarnessPreview?: boolean;
   /** Hand gesture intro over the canvas. Report its style with onHandHintStyle. */
   handHint?: boolean;
   /** Top-down collar move that shows the 3D size guide. */
@@ -61,6 +63,7 @@ export interface ViewerProps {
 
 interface ConfiguratorViewerProps {
   introRotation: boolean;
+  endUserHarnessPreview: boolean;
   handHint: boolean;
   sizeGuide: boolean;
   leashPreview: boolean;
@@ -76,6 +79,7 @@ interface ConfiguratorViewerProps {
 // camera hooks, so the flat canvas never touches them.
 const ConfiguratorViewer = observer(function ConfiguratorViewer({
   introRotation,
+  endUserHarnessPreview,
   handHint,
   sizeGuide,
   leashPreview,
@@ -97,6 +101,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({
   useLayoutEffect(() => {
     design3DManager.setViewerOptions({
       introRotation,
+      endUserHarnessPreview,
       handHint,
       sizeGuide,
       leashPreview,
@@ -104,6 +109,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({
     });
   }, [
     design3DManager,
+    endUserHarnessPreview,
     handHint,
     introRotation,
     leashPreview,
@@ -133,6 +139,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({
 export const Viewer = observer(function Viewer({
   performance,
   introRotation = false,
+  endUserHarnessPreview = false,
   handHint = false,
   sizeGuide = false,
   leashPreview = false,
@@ -186,6 +193,7 @@ export const Viewer = observer(function Viewer({
       ) : (
         <ConfiguratorViewer
           introRotation={introRotation}
+          endUserHarnessPreview={endUserHarnessPreview}
           handHint={handHint}
           sizeGuide={sizeGuide}
           leashPreview={leashPreview}

@@ -50,6 +50,7 @@ test('guide planes exist only in the flat pattern scene, behind Viewer flatPatte
 test('every viewer feature is off by default', async () => {
   const { DEFAULT_VIEWER_OPTIONS } = await profile('viewer/state/design3d/viewerOptions.js');
   assert.deepEqual(Object.keys(DEFAULT_VIEWER_OPTIONS).sort(), [
+    'endUserHarnessPreview',
     'handHint',
     'introRotation',
     'leashPreview',
