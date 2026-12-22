@@ -251,15 +251,8 @@ export class MeshManager {
         this.parseMeshGroup(key, group, variant);
     }
     getGroupByKey(key) {
-        const defaultGroup = this._variantGroups.DEFAULT;
-        if (defaultGroup.key === key && defaultGroup.group) {
-            return defaultGroup.group;
-        }
-        const plasticGroup = this._variantGroups.PLASTIC;
-        if (plasticGroup.key === key && plasticGroup.group) {
-            return plasticGroup.group;
-        }
-        return null;
+        const variant = this.getVariantByKey(key);
+        return variant ? this._variantGroups[variant].group : null;
     }
     getVariantByKey(key) {
         const defaultGroup = this._variantGroups.DEFAULT;
