@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.10 - unreleased
+
+- The contact shadow no longer disappears after a harness size change. A render while the new model was loading saw no model ref and removed the shadow, and nothing restored it. The shadow now reads the model every frame and is sized again whenever the meshes or their geometry change.
+
 ## v0.2.9 - unreleased
 
 - A harness always has silver metal links and black plastic buckles, as the End User app does. It no longer takes the colour the host passes, so Designer and the portal preview match.

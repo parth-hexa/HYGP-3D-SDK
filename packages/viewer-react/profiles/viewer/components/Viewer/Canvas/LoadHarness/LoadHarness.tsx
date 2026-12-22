@@ -34,7 +34,7 @@ const LoadHarness = observer(({ url }: LoadHarnessProps) => {
           <WebGroup />
         </group>
       </group>
-      {!uiManager.isLeashSceneActive && groupRef.current && (
+      {!uiManager.isLeashSceneActive && (
         <LoadContactShadows
           groupRef={groupRef}
           updateUrl={url}

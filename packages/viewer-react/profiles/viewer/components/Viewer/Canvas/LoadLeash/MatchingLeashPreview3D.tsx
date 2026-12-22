@@ -274,7 +274,7 @@ export const MatchingLeashPreview3D = observer(
             <primitive key={mesh.uuid} object={mesh} />
           ))}
         </group>
-        {hasGroupMounted && groupRef.current && (
+        {hasGroupMounted && (
           <LoadContactShadows
             far={100}
             groupRef={groupRef}

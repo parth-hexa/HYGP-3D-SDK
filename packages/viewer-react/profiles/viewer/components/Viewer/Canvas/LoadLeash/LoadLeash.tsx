@@ -29,9 +29,7 @@ const LoadLeash = observer(({ url }: LoadLeashProps) => {
         />
         <Stitches />
       </group>
-      {groupRef.current && (
-        <LoadContactShadows groupRef={groupRef} updateUrl={url} far={100} />
-      )}
+      <LoadContactShadows groupRef={groupRef} updateUrl={url} far={100} />
     </>
   );
 });

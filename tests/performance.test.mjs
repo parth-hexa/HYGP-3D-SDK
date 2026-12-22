@@ -38,6 +38,23 @@ test('shadow follows geometry, pose, visibility and replacement but ignores colo
   assert.equal(changes.changed(group), true);
 });
 
+test('shadow resizes for new casters, including ones that arrive late, but not for motion', () => {
+  const changes = new ShadowChanges();
+  const group = new Group();
+  changes.changed(group);
+  assert.equal(changes.reshaped, false);
+  const mesh = new Mesh(new BoxGeometry());
+  group.add(mesh);
+  changes.changed(group);
+  assert.equal(changes.reshaped, true);
+  group.rotation.y = 1;
+  assert.equal(changes.changed(group), true);
+  assert.equal(changes.reshaped, false);
+  mesh.geometry = new BoxGeometry(2, 2, 2);
+  changes.changed(group);
+  assert.equal(changes.reshaped, true);
+});
+
 import { Texture } from 'three';
 import { RasterSession } from '../packages/viewer-react/dist/profiles/viewer/loaders/RasterSession.js';
 import { RetentionCache } from '../packages/viewer-react/dist/profiles/viewer/loaders/RetentionCache.js';

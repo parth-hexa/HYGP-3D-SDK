@@ -31,7 +31,7 @@ const LoadMartingale = observer(({ url }: LoadMartingaleProps) => {
         <WebbingTextSlot mesh={webTextMesh} webbingText={webbingText} />
         <Stitches />
       </group>
-      {!uiManager.isLeashSceneActive && groupRef.current && (
+      {!uiManager.isLeashSceneActive && (
         <LoadContactShadows groupRef={groupRef} updateUrl={url} far={100} />
       )}
       {!uiManager.isLeashSceneActive && (
