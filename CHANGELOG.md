@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.11 - unreleased
+
+- Resizing the viewer no longer drops frames. While the size is moving, the 3D view keeps its buffers and stretches the canvas with a matching projection. It reallocates once, 150 ms after the size settles, so it can look slightly soft while growing. The flat pattern view still resizes live.
+
 ## v0.2.10 - unreleased
 
 - The contact shadow no longer disappears after a harness size change. A render while the new model was loading saw no model ref and removed the shadow, and nothing restored it. The shadow now reads the model every frame and is sized again whenever the meshes or their geometry change.

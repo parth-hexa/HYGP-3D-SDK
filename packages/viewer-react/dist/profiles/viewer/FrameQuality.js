@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { EffectComposer as Composer } from '@react-three/postprocessing';
 import { useMainContext, useViewerEventSink } from './host.js';
+import { settleSize } from './components/Viewer/Canvas/ResizeSync.js';
 import { placementsFor } from './state/PatternPlacementManager.js';
 import { RotationQuality } from './state/performance.js';
 import { LOAD_KINDS } from './state/loadTracker.js';
@@ -24,6 +25,7 @@ export function FrameQuality({ full }) {
             render() {
                 locked.current = true;
                 try {
+                    settleSize(get());
                     // advance runs this root's normal subscribers including composer.
                     get().advance(performance.now(), false);
                 }

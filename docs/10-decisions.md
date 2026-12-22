@@ -99,3 +99,9 @@ Fiber measures its canvas with react-use-measure, which runs the ResizeObserver 
 ## v0.2.9 harness hardware colour
 
 The `/harness-buckle` catalog has one option, Silver: metal `#ececec`, plastic `#000000`. Hosts passed their own swatch colour, which made Designer buckles white and portal buckles gold. The viewer now owns the harness plastic colour; the metal links were already fixed. A Gold or Rose Gold pick in the portal does not recolour a harness. If the harness gains finishes, pass the plastic colour through again. Roll back with the matching 0.2.8 archives and manifests.
+
+## v0.2.11 stretched resize
+
+Since v0.2.8 `ResizeSync` called `setSize` on every step of a drag. That reallocated the multisampled composer, normal, N8AO and bloom targets, about 30 allocations per step, and drew the scene a second time. On a Radeon 740M a Designer pane drag ran at 8 fps.
+
+`ResizeSync` now leaves `state.size` and the drawing buffer alone while the size moves. It sets the canvas CSS size and gives the camera the container's aspect, so the stretch cancels out. The same drag runs at about 75 fps with no allocations. `SETTLED_RESIZE` makes Fiber measure 150 ms after the last change, and that is the one real resize. `CameraSync` therefore refits on the camera's aspect, not on `state.size`. The capture barrier calls `settleSize` first, so a capture never reads a stretched buffer. The flat canvas has no post-processing and passes `live` to keep real resizes; stretching it would blur the pattern. Roll back with the matching 0.2.10 archives and manifests.

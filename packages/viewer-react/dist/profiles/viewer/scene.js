@@ -13,7 +13,7 @@ import { useHandGestureIntro } from './hooks/useHandGestureIntro.js';
 import { useModelStartAnimation } from './hooks/useModelStartAnimation.js';
 import { CameraFeatureAnimation } from './components/Viewer/Canvas/CameraFeatureAnimation.js';
 import { CameraSync } from './components/Viewer/Canvas/CameraSync.js';
-import { ResizeSync } from './components/Viewer/Canvas/ResizeSync.js';
+import { ResizeSync, SETTLED_RESIZE } from './components/Viewer/Canvas/ResizeSync.js';
 import { MatchingLeashPreview3D } from './components/Viewer/Canvas/LoadLeash/MatchingLeashPreview3D.js';
 import RenderModelByComponent from './components/Viewer/Canvas/RenderModelByComponent.js';
 import LoadEnvironment from './components/Viewer/Canvas/SceneEnvironment.js';
@@ -228,7 +228,7 @@ export function useConfiguratorCanvas({ leash, fallback, }) {
             fov: cameraManager.fov,
             near: cameraManager.near,
             position: [0, 0, 300],
-        }, shadows: true, dpr: adaptive ? MAX_DPR : dpr, fallback: fallback, onCreated: handleCreated, children: [!design3DManager.isTakingScreenshot && (_jsx("color", { attach: "background", args: ['#E7E5E4'] })), _jsx(ResizeSync, {}), _jsx(FrameQuality, { full: MAX_DPR }), _jsxs(PerformanceMonitor, { factor: factor, bounds: () => [30, 45], step: 0.5, onChange: ({ factor }) => {
+        }, shadows: true, dpr: adaptive ? MAX_DPR : dpr, resize: SETTLED_RESIZE, fallback: fallback, onCreated: handleCreated, children: [!design3DManager.isTakingScreenshot && (_jsx("color", { attach: "background", args: ['#E7E5E4'] })), _jsx(ResizeSync, {}), _jsx(FrameQuality, { full: MAX_DPR }), _jsxs(PerformanceMonitor, { factor: factor, bounds: () => [30, 45], step: 0.5, onChange: ({ factor }) => {
                     if (adaptive)
                         return;
                     const nextDpr = MIN_DPR + (MAX_DPR - MIN_DPR) * factor;
@@ -270,5 +270,5 @@ export const FlatPatternCanvas = observer(function FlatPatternCanvas({ showGuide
     }, []);
     return (_jsxs(ProductViewer, { className: "canvas-3d", frameloop: demand ? 'demand' : 'always', orthographic: true, style: {
             visibility: uiManager.isCanvasVisible ? 'visible' : 'hidden',
-        }, camera: { position: [0, 0, 5], zoom: 100 }, shadows: true, fallback: fallback, onCreated: handleCreated, children: [_jsx("color", { attach: "background", args: ['#E7E5E4'] }), _jsx(ResizeSync, {}), _jsx(FrameQuality, {}), _jsxs(Suspense, { fallback: null, children: [_jsx(FlatPatternScene, { showGuide: showGuide }), _jsx(LoadEnvironment, {})] })] }));
+        }, camera: { position: [0, 0, 5], zoom: 100 }, shadows: true, fallback: fallback, onCreated: handleCreated, children: [_jsx("color", { attach: "background", args: ['#E7E5E4'] }), _jsx(ResizeSync, { live: true }), _jsx(FrameQuality, {}), _jsxs(Suspense, { fallback: null, children: [_jsx(FlatPatternScene, { showGuide: showGuide }), _jsx(LoadEnvironment, {})] })] }));
 });

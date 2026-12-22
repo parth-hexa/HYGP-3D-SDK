@@ -5,6 +5,7 @@ import { EffectComposer as Composer } from '@react-three/postprocessing';
 import type { EffectComposer as ComposerImpl } from 'postprocessing';
 import { Quaternion } from 'three';
 import { useMainContext, useViewerEventSink } from './host';
+import { settleSize } from './components/Viewer/Canvas/ResizeSync';
 import { placementsFor } from './state/PatternPlacementManager';
 import { RotationQuality } from './state/performance';
 import { LOAD_KINDS } from './state/loadTracker';
@@ -27,6 +28,7 @@ export function FrameQuality({ full }: { full?: number }) {
       render() {
         locked.current = true;
         try {
+          settleSize(get());
           // advance runs this root's normal subscribers including composer.
           get().advance(performance.now(), false);
         } finally {
