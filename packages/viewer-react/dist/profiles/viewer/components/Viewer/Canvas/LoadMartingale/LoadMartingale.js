@@ -1,0 +1,21 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { EffectComposer } from '../../../../FrameQuality.js';
+import { Bloom, N8AO } from '@react-three/postprocessing';
+import { observer } from 'mobx-react-lite';
+import { BlendFunction } from 'postprocessing';
+import { useRef } from 'react';
+import { useMainContext } from '../../../../host.js';
+import { useModel } from '../../../../hooks/useModel.js';
+import { DesignHardware } from '../DesignHardware.js';
+import DesignWebbing from '../DesignWebbing.js';
+import { Stitches } from '../LoadCollar/Stitches.js';
+import { WebbingTextSlot } from '../WebbingTextSlot.js';
+import { LoadContactShadows } from '../LoadContactShadows.js';
+import { RotatingLights } from '../RotatingLights.js';
+const LoadMartingale = observer(({ url }) => {
+    const { uiManager } = useMainContext();
+    const { webTextMesh, webbingText } = useModel(url);
+    const groupRef = useRef(null);
+    return (_jsxs(_Fragment, { children: [_jsxs("group", { ref: groupRef, children: [_jsx(DesignHardware, { family: "martingale" }), _jsx(DesignWebbing, { texturedName: "Martingle" }), _jsx(DesignWebbing, { texturedName: "Web" }), _jsx(WebbingTextSlot, { mesh: webTextMesh, webbingText: webbingText }), _jsx(Stitches, {})] }), !uiManager.isLeashSceneActive && (_jsx(LoadContactShadows, { groupRef: groupRef, updateUrl: url, far: 100 })), !uiManager.isLeashSceneActive && (_jsxs(_Fragment, { children: [_jsx(RotatingLights, {}), _jsxs(EffectComposer, { autoClear: false, enableNormalPass: true, children: [_jsx(N8AO, { aoRadius: 80, distanceFalloff: 0.1, intensity: 2, screenSpaceRadius: true, halfRes: true }), _jsx(Bloom, { mipmapBlur: true, intensity: 0.4, levels: 100, luminanceThreshold: 0.2, luminanceSmoothing: 200, height: 300, width: 300, blendFunction: BlendFunction.LIGHTEN })] })] }))] }));
+});
+export default LoadMartingale;

@@ -12,6 +12,22 @@ npm test
 npm run pack:all
 ```
 
+`packages/*/dist` is committed. To release, add the version's CHANGELOG entry and run
+
+```sh
+npm run release -- patch   # or minor, major, X.Y.Z
+```
+
+This bumps every package, rebuilds dist, tests and packs, then prints the commit, tag and push commands.
+
+Apps install from GitHub, naming every `@hygp` package they use in one command
+
+```sh
+npm install github:parth-hexa/HYGP-3D-SDK#texture-engine-v0.2.11 github:parth-hexa/HYGP-3D-SDK#buckle-svg-v0.2.11
+```
+
+If you change source without releasing, run `npm run build` and commit dist with the change.
+
 The build emits ESM, declarations, internal source maps and CommonJS root exports. The viewer's optional collar and WebGPU subpaths are ESM. Packages contain compiled code and package metadata. viewer-react also includes profile TypeScript for the apps' type checks. The app supplies peer packages, models, approved URLs and credentials. No registry or sibling checkout is required to install an app that includes its vendor archives.
 
 | Import | Use |

@@ -1,0 +1,2 @@
+# Keep committed build output byte-identical on every platform.
+packages/*/dist/** text eol=lf

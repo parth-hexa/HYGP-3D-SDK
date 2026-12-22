@@ -1,0 +1,20 @@
+import { Canvas } from '@react-three/fiber';
+import type { ComponentProps } from 'react';
+export * from './materials.js';
+export * from './sampler.js';
+export * from './capture.js';
+export * from './MetalObj.js';
+export * from './Webbing.js';
+export * from './useMaterialConfig.js';
+export type ProductViewerProps = Omit<ComponentProps<typeof Canvas>, 'gl'> & {
+    profile?: 'end-user' | 'leash';
+};
+export declare function ProductViewer({ profile, ...props }: ProductViewerProps): import("react/jsx-runtime").JSX.Element;
+export * from './profiles.js';
+export * from './BreakAwayObj.js';
+export * from './hardware.js';
+export * from './engraving.js';
+export * from './text.js';
+export * from './stitches.js';
+export * from './pattern.js';
+export * from './harness.js';

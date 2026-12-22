@@ -13,14 +13,20 @@ const packages = Object.entries(json(host, 'package.json').dependencies ?? {})
   .filter(([name]) => name.startsWith('@hygp/'));
 assert.ok(packages.length, 'Expected SDK dependencies in target app');
 for (const [name, spec] of packages) {
-  const archive = 'hygp-' + name.slice(6) + '-' + version + '.tgz';
-  assert.equal(spec, 'file:vendor/' + archive);
+  const short = name.slice(6);
   const entry = lock['node_modules/' + name];
   assert.equal(entry.version, version);
-  assert.equal(entry.resolved, spec);
-  const data = readFileSync(resolve(host, 'vendor', archive));
-  assert.equal(entry.integrity, 'sha512-' + createHash('sha512').update(data).digest('base64'));
-  assert.ok(data.equals(readFileSync(resolve(sdk, 'artifacts', archive))), 'SDK archive mismatch');
+  if (spec.startsWith('github:')) {
+    assert.equal(spec, 'github:parth-hexa/HYGP-3D-SDK#' + short + '-v' + version);
+    assert.match(entry.resolved, /parth-hexa\/HYGP-3D-SDK\.git#[0-9a-f]{40}$/);
+  } else {
+    const archive = 'hygp-' + short + '-' + version + '.tgz';
+    assert.equal(spec, 'file:vendor/' + archive);
+    assert.equal(entry.resolved, spec);
+    const data = readFileSync(resolve(host, 'vendor', archive));
+    assert.equal(entry.integrity, 'sha512-' + createHash('sha512').update(data).digest('base64'));
+    assert.ok(data.equals(readFileSync(resolve(sdk, 'artifacts', archive))), 'SDK archive mismatch');
+  }
   assert.equal(json(host, 'node_modules', name, 'package.json').version, version);
   console.log(basename(host), name, version, 'verified');
 }

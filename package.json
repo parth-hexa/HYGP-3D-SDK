@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "pack:all": "npm run build && npm pack --workspaces --pack-destination artifacts"
+    "pack:all": "npm run build && npm pack --workspaces --pack-destination artifacts",
+    "release": "node tools/release.mjs"
   },
   "devDependencies": {
     "@react-three/drei": "10.7.7",
