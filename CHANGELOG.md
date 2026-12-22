@@ -1,5 +1,9 @@
 # Releases
 
+## v0.2.14
+
+- A cat collar with a breakaway buckle no longer stays behind the loader. The model was stored but not found again, so the materials load never ended.
+
 ## v0.2.13
 
 - All harness views now use End User drag smoothing and return tilt to neutral on release. No viewer flag is required. Other products retain their existing controls.

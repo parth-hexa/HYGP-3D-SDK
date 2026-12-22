@@ -378,3 +378,18 @@ function walk(dir) {
     return entry.isDirectory() ? walk(path) : [path];
   });
 }
+
+test('a model is found by URL in every variant slot', async () => {
+  const { MeshManager } = await profile('viewer/state/design3d/managers/MeshManager.js');
+  const { ProductType } = await profile('viewer/catalog.js');
+  const THREE = await import('three');
+  const manager = new MeshManager({
+    designManager: { productManager: { productId: ProductType.CAT_COLLAR } },
+  });
+  for (const variant of ['DEFAULT', 'PLASTIC', 'BREAKAWAY']) {
+    const group = new THREE.Group();
+    manager.setMeshGroup(`${variant}.glb`, group, variant);
+    assert.equal(manager.getMeshGroup(`${variant}.glb`)?.uuid, group.uuid, variant);
+  }
+  assert.equal(manager.getMeshGroup('missing.glb'), undefined);
+});

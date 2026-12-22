@@ -109,3 +109,7 @@ Since v0.2.8 `ResizeSync` called `setSize` on every step of a drag. That realloc
 ## v0.2.13 End User harness rotation by default
 
 End User main 2cdacfb has a placeholder canvas. Production 204be3a and staging 537a74f use drag damping 12 and reset damping 6 on Size and Summary. The SDK previously used 24 and retained tilt outside those pages, including the portal where no feature is active. All harness views now use 12 and return pitch to neutral on release while preserving yaw. This supersedes the local 0.2.12 opt-in. Camera presets and other products are unchanged. Tests cover 60 and 120 Hz across preview, Size, Summary and Design. Roll back with the matching 0.2.11 packages.
+
+## v0.2.14 breakaway model lookup
+
+`MeshManager.getMeshGroup` searched the DEFAULT and PLASTIC slots but not BREAKAWAY. Since v0.2.0 the viewer ends the materials load only when that lookup finds the mounted model, so a breakaway cat collar never finished loading. It now uses the same three-slot search as `getVisibleMeshCenter`. Roll back with the matching 0.2.13 packages, which brings the stuck loader back.

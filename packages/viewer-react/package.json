@@ -1,6 +1,6 @@
 {
   "name": "@hygp/viewer-react",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "private": true,
   "type": "module",
   "files": [
@@ -71,9 +71,9 @@
     "@react-three/fiber": "^9",
     "@react-three/drei": "^10",
     "camera-controls": "^3",
-    "@hygp/texture-engine": "0.2.13",
-    "@hygp/buckle-svg": "0.2.13",
-    "@hygp/asset-cache": "0.2.13",
+    "@hygp/texture-engine": "0.2.14",
+    "@hygp/buckle-svg": "0.2.14",
+    "@hygp/asset-cache": "0.2.14",
     "mobx": "^6",
     "mobx-react-lite": "^4",
     "@react-three/postprocessing": "^3",
