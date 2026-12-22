@@ -16,6 +16,7 @@ const MAX_EFFECTIVE_POLAR_ANGLE = Math.PI / 1.5;
 const ROTATE_SPEED = Math.PI * 2;
 /** About 42 ms of smoothing for pointer-driven rotation. */
 const DRAG_DAMPING = 24;
+const END_USER_DRAG_DAMPING = 12;
 /** Used for the post-release pitch reset and for page-transition resets. */
 const RESET_DAMPING = 6;
 const SETTLE_EPSILON = 1e-4;
@@ -122,8 +123,8 @@ export class ModelRotationManager {
         const productManager = this.stateManager.designManager.productManager;
         const activeFeature = productManager.activeFeature;
         return (productManager.productId === ProductType.HARNESS &&
-            activeFeature !== null &&
-            PITCH_RESET_FEATURES.has(activeFeature));
+            (this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview ||
+                (activeFeature !== null && PITCH_RESET_FEATURES.has(activeFeature))));
     }
     get cameraManager() {
         return this.stateManager.design3DManager.cameraManager;
@@ -294,8 +295,11 @@ export class ModelRotationManager {
         this.updatePitchLimits(camera, controls);
         this.targetPitch = THREE.MathUtils.clamp(this.targetPitch, this.pitchMin, this.pitchMax);
         const step = Math.min(delta, 0.1);
-        this.yaw = THREE.MathUtils.damp(this.yaw, this.targetYaw, this.isResettingYaw ? RESET_DAMPING : DRAG_DAMPING, step);
-        this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, this.isResettingPitch ? RESET_DAMPING : DRAG_DAMPING, step);
+        const dragDamping = this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview
+            ? END_USER_DRAG_DAMPING
+            : DRAG_DAMPING;
+        this.yaw = THREE.MathUtils.damp(this.yaw, this.targetYaw, this.isResettingYaw ? RESET_DAMPING : dragDamping, step);
+        this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, this.isResettingPitch ? RESET_DAMPING : dragDamping, step);
         if (Math.abs(this.targetYaw - this.yaw) < SETTLE_EPSILON) {
             this.yaw = this.targetYaw;
             if (this.isResettingYaw && this.targetYaw === 0) {

@@ -3,6 +3,8 @@
 export interface ViewerOptions {
   /** Automatic Feature.DESIGN auto-rotation of the camera. */
   introRotation: boolean;
+  /** Match the End User harness summary without changing the camera preset. */
+  endUserHarnessPreview: boolean;
   /** Hand gesture intro over the canvas. */
   handHint: boolean;
   /** Automatic top-down collar move that shows the 3D size guide. */
@@ -15,6 +17,7 @@ export interface ViewerOptions {
 
 export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   introRotation: false,
+  endUserHarnessPreview: false,
   handHint: false,
   sizeGuide: false,
   leashPreview: false,

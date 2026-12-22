@@ -24,6 +24,7 @@ const ROTATE_SPEED = Math.PI * 2;
 
 /** About 42 ms of smoothing for pointer-driven rotation. */
 const DRAG_DAMPING = 24;
+const END_USER_DRAG_DAMPING = 12;
 /** Used for the post-release pitch reset and for page-transition resets. */
 const RESET_DAMPING = 6;
 const SETTLE_EPSILON = 1e-4;
@@ -157,8 +158,8 @@ export class ModelRotationManager {
     const activeFeature = productManager.activeFeature;
     return (
       productManager.productId === ProductType.HARNESS &&
-      activeFeature !== null &&
-      PITCH_RESET_FEATURES.has(activeFeature)
+      (this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview ||
+        (activeFeature !== null && PITCH_RESET_FEATURES.has(activeFeature)))
     );
   }
 
@@ -368,16 +369,19 @@ export class ModelRotationManager {
     );
 
     const step = Math.min(delta, 0.1);
+    const dragDamping = this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview
+      ? END_USER_DRAG_DAMPING
+      : DRAG_DAMPING;
     this.yaw = THREE.MathUtils.damp(
       this.yaw,
       this.targetYaw,
-      this.isResettingYaw ? RESET_DAMPING : DRAG_DAMPING,
+      this.isResettingYaw ? RESET_DAMPING : dragDamping,
       step,
     );
     this.pitch = THREE.MathUtils.damp(
       this.pitch,
       this.targetPitch,
-      this.isResettingPitch ? RESET_DAMPING : DRAG_DAMPING,
+      this.isResettingPitch ? RESET_DAMPING : dragDamping,
       step,
     );
 

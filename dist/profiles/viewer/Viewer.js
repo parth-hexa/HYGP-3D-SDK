@@ -9,7 +9,7 @@ import { createLoadTracker, LOAD_KINDS } from './state/loadTracker.js';
 const FLAT_LOAD_KINDS = ['glb', 'hdr', 'materialHdr'];
 // The 3D model canvas. It owns the viewer options, the engraving feature and the
 // camera hooks, so the flat canvas never touches them.
-const ConfiguratorViewer = observer(function ConfiguratorViewer({ introRotation, handHint, sizeGuide, leashPreview, leashHandlers, engraving, webbingText, fallback, onHandHintStyle, onCanvasReady, }) {
+const ConfiguratorViewer = observer(function ConfiguratorViewer({ introRotation, endUserHarnessPreview, handHint, sizeGuide, leashPreview, leashHandlers, engraving, webbingText, fallback, onHandHintStyle, onCanvasReady, }) {
     const host = useMainContext();
     const { design3DManager } = host;
     // The engraving feature is read by managers at call time.
@@ -20,6 +20,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({ introRotation,
     useLayoutEffect(() => {
         design3DManager.setViewerOptions({
             introRotation,
+            endUserHarnessPreview,
             handHint,
             sizeGuide,
             leashPreview,
@@ -27,6 +28,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({ introRotation,
         });
     }, [
         design3DManager,
+        endUserHarnessPreview,
         handHint,
         introRotation,
         leashPreview,
@@ -49,7 +51,7 @@ const ConfiguratorViewer = observer(function ConfiguratorViewer({ introRotation,
     }, [captureCanvasSnapshot, onCanvasReady]);
     return scene;
 });
-export const Viewer = observer(function Viewer({ performance, introRotation = false, handHint = false, sizeGuide = false, leashPreview = false, leashHandlers, engraving, webbingText = false, flatPattern = null, fallback, onHandHintStyle, onCanvasReady, onLoading, onPatternBound, }) {
+export const Viewer = observer(function Viewer({ performance, introRotation = false, endUserHarnessPreview = false, handHint = false, sizeGuide = false, leashPreview = false, leashHandlers, engraving, webbingText = false, flatPattern = null, fallback, onHandHintStyle, onCanvasReady, onLoading, onPatternBound, }) {
     const host = useMainContext();
     useEffect(() => retainRasters(host), [host]);
     // Latest props for the event sink. Written after commit, never during render.
@@ -74,5 +76,5 @@ export const Viewer = observer(function Viewer({ performance, introRotation = fa
             propsRef.current.onPatternBound?.(map);
         },
     }), [host, loads, performance]);
-    return (_jsx(ViewerEventSinkProvider, { value: sink, children: flatPattern ? (_jsx(FlatPatternCanvas, { showGuide: flatPattern.showGuide ?? false, fallback: fallback, onCanvasReady: onCanvasReady })) : (_jsx(ConfiguratorViewer, { introRotation: introRotation, handHint: handHint, sizeGuide: sizeGuide, leashPreview: leashPreview, leashHandlers: leashHandlers, engraving: engraving, webbingText: webbingText, fallback: fallback, onHandHintStyle: onHandHintStyle, onCanvasReady: onCanvasReady })) }));
+    return (_jsx(ViewerEventSinkProvider, { value: sink, children: flatPattern ? (_jsx(FlatPatternCanvas, { showGuide: flatPattern.showGuide ?? false, fallback: fallback, onCanvasReady: onCanvasReady })) : (_jsx(ConfiguratorViewer, { introRotation: introRotation, endUserHarnessPreview: endUserHarnessPreview, handHint: handHint, sizeGuide: sizeGuide, leashPreview: leashPreview, leashHandlers: leashHandlers, engraving: engraving, webbingText: webbingText, fallback: fallback, onHandHintStyle: onHandHintStyle, onCanvasReady: onCanvasReady })) }));
 });
