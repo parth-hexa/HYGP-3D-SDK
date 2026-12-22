@@ -3,7 +3,7 @@ import type CameraControlsImpl from 'camera-controls';
 import { reaction } from 'mobx';
 import * as THREE from 'three';
 
-import { Feature, ProductType } from '../../../catalog';
+import { ProductType } from '../../../catalog';
 import type { ViewerHost } from '../../../host';
 
 /**
@@ -22,18 +22,12 @@ const MAX_EFFECTIVE_POLAR_ANGLE = Math.PI / 1.5;
 /** Same ratio camera-controls uses: a drag the height of the canvas = 2PI. */
 const ROTATE_SPEED = Math.PI * 2;
 
-/** About 42 ms of smoothing for pointer-driven rotation. */
-const DRAG_DAMPING = 24;
-const END_USER_DRAG_DAMPING = 12;
+/** Match End User harness rotation on every host. */
+const DRAG_DAMPING = 12;
 /** Used for the post-release pitch reset and for page-transition resets. */
 const RESET_DAMPING = 6;
 const SETTLE_EPSILON = 1e-4;
 const TWO_PI = Math.PI * 2;
-
-const PITCH_RESET_FEATURES: ReadonlySet<Feature> = new Set<Feature>([
-  Feature.SIZE,
-  Feature.SUMMARY,
-]);
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
@@ -150,16 +144,6 @@ export class ModelRotationManager {
     return (
       this.stateManager.designManager.productManager.productId ===
         ProductType.HARNESS && !this.stateManager.uiManager.isLeashSceneActive
-    );
-  }
-
-  private get isPitchResetPage() {
-    const productManager = this.stateManager.designManager.productManager;
-    const activeFeature = productManager.activeFeature;
-    return (
-      productManager.productId === ProductType.HARNESS &&
-      (this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview ||
-        (activeFeature !== null && PITCH_RESET_FEATURES.has(activeFeature)))
     );
   }
 
@@ -312,7 +296,7 @@ export class ModelRotationManager {
     this.releaseDrag = null;
     this.cameraManager.setIsUserControlling(false);
 
-    if (allowPitchReset && this.isPitchResetPage) {
+    if (allowPitchReset) {
       this.beginPitchReset();
     }
   }
@@ -369,19 +353,16 @@ export class ModelRotationManager {
     );
 
     const step = Math.min(delta, 0.1);
-    const dragDamping = this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview
-      ? END_USER_DRAG_DAMPING
-      : DRAG_DAMPING;
     this.yaw = THREE.MathUtils.damp(
       this.yaw,
       this.targetYaw,
-      this.isResettingYaw ? RESET_DAMPING : dragDamping,
+      this.isResettingYaw ? RESET_DAMPING : DRAG_DAMPING,
       step,
     );
     this.pitch = THREE.MathUtils.damp(
       this.pitch,
       this.targetPitch,
-      this.isResettingPitch ? RESET_DAMPING : dragDamping,
+      this.isResettingPitch ? RESET_DAMPING : DRAG_DAMPING,
       step,
     );
 

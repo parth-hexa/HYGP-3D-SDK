@@ -52,7 +52,7 @@ test('harness drag follows smoothly at different frame rates and reset retains i
     manager.isDragging = true;
     for (let i = 0; i < hz / 20; i++) manager.update(1 / hz, camera, null);
     const yaw = manager.yaw;
-    assert.ok(yaw > .6 && yaw < .8, String(yaw));
+    assert.ok(Math.abs(yaw - (1 - Math.exp(-12 / 20))) < 1e-8, String(yaw));
     manager.isDragging = false;
     manager.beginFullReset();
     manager.update(1 / hz, camera, null);

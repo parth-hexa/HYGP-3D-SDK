@@ -1,6 +1,10 @@
 # Releases
 
-## v0.2.12
+## v0.2.13
+
+- All harness views now use End User drag smoothing and return tilt to neutral on release. No viewer flag is required. Other products retain their existing controls.
+
+## v0.2.12 (local only)
 
 - Added the opt-in endUserHarnessPreview setting for the portal. Dragging follows the End User harness and releasing returns tilt to neutral while preserving horizontal rotation.
 

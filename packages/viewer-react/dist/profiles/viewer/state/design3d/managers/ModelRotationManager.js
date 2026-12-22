@@ -1,6 +1,6 @@
 import { reaction } from 'mobx';
 import * as THREE from 'three';
-import { Feature, ProductType } from '../../../catalog.js';
+import { ProductType } from '../../../catalog.js';
 /**
  * camera-controls `ACTION.NONE`. Used to switch off the user-driven orbit
  * (left mouse / one-finger drag) while keeping wheel and pinch zoom.
@@ -14,17 +14,12 @@ const CAMERA_CONTROLS_ACTION_NONE = 0;
 const MAX_EFFECTIVE_POLAR_ANGLE = Math.PI / 1.5;
 /** Same ratio camera-controls uses: a drag the height of the canvas = 2PI. */
 const ROTATE_SPEED = Math.PI * 2;
-/** About 42 ms of smoothing for pointer-driven rotation. */
-const DRAG_DAMPING = 24;
-const END_USER_DRAG_DAMPING = 12;
+/** Match End User harness rotation on every host. */
+const DRAG_DAMPING = 12;
 /** Used for the post-release pitch reset and for page-transition resets. */
 const RESET_DAMPING = 6;
 const SETTLE_EPSILON = 1e-4;
 const TWO_PI = Math.PI * 2;
-const PITCH_RESET_FEATURES = new Set([
-    Feature.SIZE,
-    Feature.SUMMARY,
-]);
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 /**
  * Rotates the harness model itself, instead of orbiting the camera.
@@ -118,13 +113,6 @@ export class ModelRotationManager {
     get isEnabled() {
         return (this.stateManager.designManager.productManager.productId ===
             ProductType.HARNESS && !this.stateManager.uiManager.isLeashSceneActive);
-    }
-    get isPitchResetPage() {
-        const productManager = this.stateManager.designManager.productManager;
-        const activeFeature = productManager.activeFeature;
-        return (productManager.productId === ProductType.HARNESS &&
-            (this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview ||
-                (activeFeature !== null && PITCH_RESET_FEATURES.has(activeFeature))));
     }
     get cameraManager() {
         return this.stateManager.design3DManager.cameraManager;
@@ -250,7 +238,7 @@ export class ModelRotationManager {
         this.releaseDrag?.();
         this.releaseDrag = null;
         this.cameraManager.setIsUserControlling(false);
-        if (allowPitchReset && this.isPitchResetPage) {
+        if (allowPitchReset) {
             this.beginPitchReset();
         }
     }
@@ -295,11 +283,8 @@ export class ModelRotationManager {
         this.updatePitchLimits(camera, controls);
         this.targetPitch = THREE.MathUtils.clamp(this.targetPitch, this.pitchMin, this.pitchMax);
         const step = Math.min(delta, 0.1);
-        const dragDamping = this.stateManager.design3DManager.viewerOptions?.endUserHarnessPreview
-            ? END_USER_DRAG_DAMPING
-            : DRAG_DAMPING;
-        this.yaw = THREE.MathUtils.damp(this.yaw, this.targetYaw, this.isResettingYaw ? RESET_DAMPING : dragDamping, step);
-        this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, this.isResettingPitch ? RESET_DAMPING : dragDamping, step);
+        this.yaw = THREE.MathUtils.damp(this.yaw, this.targetYaw, this.isResettingYaw ? RESET_DAMPING : DRAG_DAMPING, step);
+        this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, this.isResettingPitch ? RESET_DAMPING : DRAG_DAMPING, step);
         if (Math.abs(this.targetYaw - this.yaw) < SETTLE_EPSILON) {
             this.yaw = this.targetYaw;
             if (this.isResettingYaw && this.targetYaw === 0) {

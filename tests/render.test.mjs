@@ -478,15 +478,14 @@ test('flat collar continues the center crop past both edges without restarting i
 });
 
 test('end user harness preview eases pitch home without losing yaw', async () => {
-  const { ProductType } = await import('../packages/viewer-react/dist/profiles/viewer/catalog.js');
+  const { Feature, ProductType } = await import('../packages/viewer-react/dist/profiles/viewer/catalog.js');
   const { ModelRotationManager } = await import('../packages/viewer-react/dist/profiles/viewer/state/design3d/managers/ModelRotationManager.js');
   const { PerspectiveCamera } = await import('three');
   for (const hz of [60, 120]) {
-    for (const endUserHarnessPreview of [true, false]) {
+    for (const activeFeature of [null, Feature.SIZE, Feature.SUMMARY, Feature.DESIGN]) {
       const manager = new ModelRotationManager({
-        designManager: { productManager: { productId: ProductType.HARNESS, activeFeature: null } },
+        designManager: { productManager: { productId: ProductType.HARNESS, activeFeature } },
         design3DManager: {
-          viewerOptions: { endUserHarnessPreview },
           cameraManager: { setIsUserControlling() {} },
         },
       });
@@ -497,16 +496,14 @@ test('end user harness preview eases pitch home without losing yaw', async () =>
       manager.targetPitch = .5;
       manager.targetYaw = 1;
       for (let frame = 0; frame < hz / 20; frame++) manager.update(1 / hz, camera, null);
-      const response = 1 - Math.exp(-(endUserHarnessPreview ? 12 : 24) / 20);
+      const response = 1 - Math.exp(-12 / 20);
       assert.ok(Math.abs(manager.pitch - response / 2) < 1e-8, 'pitch drag response');
       assert.ok(Math.abs(manager.yaw - response) < 1e-8, 'yaw drag response');
       manager.endDrag(true);
       manager.update(1 / hz, camera, null);
-      if (endUserHarnessPreview) {
-        assert.ok(Math.abs(manager.pitch - response / 2 * Math.exp(-6 / hz)) < 1e-8);
-      }
+      assert.ok(Math.abs(manager.pitch - response / 2 * Math.exp(-6 / hz)) < 1e-8);
       for (let frame = 0; frame < hz * 2; frame++) manager.update(1 / hz, camera, null);
-      assert.equal(manager.pitch, endUserHarnessPreview ? 0 : .5);
+      assert.equal(manager.pitch, 0);
       assert.equal(manager.yaw, 1);
     }
   }
