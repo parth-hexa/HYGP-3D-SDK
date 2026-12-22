@@ -90,7 +90,7 @@ export const LoadCollar = observer(
             }
           />
         </group>
-        {!uiManager.isLeashSceneActive && groupRef.current && (
+        {!uiManager.isLeashSceneActive && (
           <LoadContactShadows groupRef={groupRef} updateUrl={url} far={100} />
         )}
         {!uiManager.isLeashSceneActive && (

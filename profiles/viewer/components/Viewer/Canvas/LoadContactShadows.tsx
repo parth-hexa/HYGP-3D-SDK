@@ -40,39 +40,26 @@ export const LoadContactShadows = observer(
     const boundsRef = useRef(new THREE.Box3());
     const lastVersionRef = useRef<number | null>(null);
     const lastShadowRef = useRef<THREE.Group | null>(null);
-    const mesh = groupRef?.current ?? null;
-
-    useEffect(() => {
-      const applyBounds = (bounds: THREE.Box3) => {
-        if (bounds.isEmpty()) {
-          setMinY(0);
-          setSize(new THREE.Vector3());
-          return;
-        }
-        setMinY(bounds.min.y);
-        const size = new THREE.Vector3();
-        bounds.getSize(size);
-        setSize(size);
-      };
-
-      const frame = requestAnimationFrame(() => {
-        const group = mesh;
-        if (!group) return;
-
-        group.updateWorldMatrix(true, true);
-
-        applyBounds(new THREE.Box3().setFromObject(group));
-      });
-
-      return () => cancelAnimationFrame(frame);
-    }, [mesh, updateUrl]);
 
     // Drei resets its frame counter when props change. Switch to continuous
     // depth updates during motion, and bake one final frame on settling.
+    // The plane is sized whenever the meshes change. A new model's meshes can
+    // arrive frames after its URL, so one measurement on URL change misses them.
+    // Read groupRef only in frames: React detaches refs while a model loads, and
+    // nothing renders again when they return.
     useFrame(() => {
-      if (!cache || !mesh || !shadowRef.current) return;
+      const mesh = groupRef.current;
+      if (!mesh) return;
       const changed = changes.changed(mesh);
-      if (dynamic.current !== changed) {
+      if (changes.reshaped) {
+        const bounds = boundsRef.current.setFromObject(mesh);
+        if (!bounds.isEmpty()) {
+          setMinY(bounds.min.y);
+          setSize(bounds.getSize(new THREE.Vector3()));
+          lastVersionRef.current = null;
+        }
+      }
+      if (cache && dynamic.current !== changed) {
         dynamic.current = changed;
         setMoving(changed);
       }
@@ -81,12 +68,13 @@ export const LoadContactShadows = observer(
     // Keep the shadow plane under the model's current lowest point. The drei
     // ContactShadows pass follows the moving model. Only the plane height
     // was fixed at load time, so a rotated model sank through or floated above
-    // it. Width stays as computed at load (it is generous: 3x model width) so
+    // it. Width changes only with the meshes (it is generous: 3x model width) so
     // the shadow render targets are not rebuilt while rotating.
     useFrame(() => {
+      const mesh = groupRef.current;
       if (!getTransformVersion || !mesh || !shadowRef.current) return;
       const version = getTransformVersion();
-      // A remounted plane (screenshot, model change) starts at the load-time
+      // A remounted plane (screenshot, model change) starts at the measured
       // height, so it needs one sync even if the model has not moved.
       if (
         version === lastVersionRef.current &&
@@ -103,14 +91,13 @@ export const LoadContactShadows = observer(
       shadowRef.current.position.y = bounds.min.y;
     }, SHADOW_BOUNDS_FRAME_PRIORITY);
 
-    // New load-time bounds re-apply `position` below, so re-sync after it.
+    // New bounds re-apply `position` below, so re-sync after it.
     useEffect(() => {
       lastVersionRef.current = null;
     }, [minY, updateUrl]);
 
-    if (!mesh) return null;
-
-    return !design3DManager.isTakingScreenshot ? (
+    // Nothing to size a plane from until the first meshes are measured.
+    return size.x > 0 && !design3DManager.isTakingScreenshot ? (
       <ContactShadows
         ref={shadowRef}
         frames={cache && !moving ? 1 : Infinity}
